@@ -16,3 +16,9 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/main.js` | Ballphysik, Kamera, Bedienung |
 
 Der Plan steht in [KONZEPT.md](KONZEPT.md).
+
+## Karten
+- **Neuschwanstein** (`src/alpen/`): Schlösser, Dorf, Wald, Seen und Berge nach echten Daten.
+- **Alter Wald** (`src/waldwelt.js`): die erste, frei erfundene Karte.
+
+Kartendaten © OpenStreetMap-Mitwirkende (ODbL) über Overture Maps. Höhendaten: Terrain Tiles (Mapzen; EU-DEM, SRTM). Bodenarten: ESA WorldCover.

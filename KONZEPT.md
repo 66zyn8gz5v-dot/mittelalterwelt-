@@ -8,13 +8,28 @@
 - Die Bahnen sind breit. Innen liegt kurzer Golfrasen, die Banden sind Steinmauern oder Holzbalken, außen wächst hoher Waldrasen oder liegt Waldboden.
 - Gespielt wird im Wald, auf dem Weg zur Burg und in der Burg. Die Burg ist groß und verwinkelt, ihre Gänge sind selbst Bahnen.
 
-## Steht schon
+- Hauptkarte ist das echte Gebiet um Neuschwanstein und Hohenschwangau. 1 Meter sind 2 Einheiten, der Ball ist etwa dreimal so groß wie ein echter Golfball. Die erste Waldkarte bleibt als zweite Karte erhalten.
+- Im Schloss sollen mehrere lange Bahnen Platz haben. Naturgesetze beachten: Wasser fließt bergab und trägt den Ball mit, auch als Teil von Bahnen.
+
+## Neuschwanstein-Karte (`src/alpen/`)
+- `daten.js` wird mit `werkzeug/daten_packen.py` erzeugt: Höhen (Terrain Tiles), Wege, Bäche, Seen, Häuser (OpenStreetMap über Overture), Bodenarten (ESA WorldCover). Quellenangabe auf dem Startbildschirm muss bleiben.
+- `karte.js`: Höhe an jedem Punkt (`roh`), mitwanderndes feines Fenster rund um den Ball, Bäche und Rinnen mit Strömung (`wasser`), Startplätze (`ORTE`), Schlosskoordinaten in Metern (`vonUV`, `zuUV`).
+- `natur.js`: vier Geländestufen, Wald in drei Stufen (nah, mittel, Bilder in der Ferne), Unterholz, Wasser. `bauten.js`: beide Schlösser, Dorf, Brücken.
+- Vereinfacht: Höhendaten sind nur auf rund 30 m genau, der Burgfels ist von Hand herausgearbeitet. Fassaden und Innenräume sind frei nach dem Vorbild gebaut, Hohenschwangau hat noch keine Innenräume.
+- Das Schloss ist begehbar: Torbau, zwei Höfe, Galerien, Ritterhaus, Kemenate, Palas (Säulenhalle, Thronsaal, Sängersaal), Turm mit Wendelrampe bis zur Aussicht.
+
+## Nächste Schichten (Neuschwanstein)
+1. Aussehen und Details verbessern, Leistung messen, Golfschlag (zielen, Kraft, Zurücksetzen, Einlochen).
+2. Erste lange Bahnen im Schloss und eine mit Bach.
+3. Alles durchspielen, Fehler beheben, Morgenübersicht.
+
+## Alte Waldkarte
 - Wald, Bach, Dorf, Windmühle, Lager, Steinkreis, Ruine, Baumwipfelpfad und Burg mit Gängen, Thronsaal, Wehrgang und Bergfried.
 - Realistischer Wolkenhimmel mit Mond und Sternen, gemeinsamer Wind für Gras, Büsche und Bäume, lodernde Feuer, Springbrunnen und Ziehbrunnen.
 - Neun Lichtungen mit Schildern als Platz für Bahnen.
 - Frei rollender Ball mit Kollision.
 
-## Nächste Schichten
+## Frühere Ideen für die Waldkarte
 1. Golfschlag (zielen, Kraft, Zurücksetzen im Aus) und eine Probebahn „Am Waldrand“ mit Golfrasen, Steinmauer, Holzbalken und Loch.
 2. Eine Probebahn durch die Burggänge und Entwürfe für den Weg zur Burg.
 3. Durchspielen, Fehler beheben, Leistung verbessern, offene Fragen sammeln.

@@ -79,7 +79,7 @@ export const seeAbstand = (x, z) => ufer(x, z)?.[0] ?? 99;
 
 // Ist der Ball in einem der Saele oder Gaenge? 0 draussen, 1 drinnen
 export function innen(x, z, y) { if (Math.abs(x - BURG.x) > 230 || Math.abs(z - BURG.z) > 200) return 0; const [u, v] = zuUV(x, z), h = (y - BURG.hi) / M; if (h < -5 || h > 33) return 0; const a = (u - 62.6) * 0.978 - (v + 9.6) * 0.208, b = (u - 62.6) * 0.208 + (v + 9.6) * 0.978;
-  return u > 18 && u < 51 && v > -15 && v < 0.2 || Math.abs(a) < 11.5 && Math.abs(b) < 10.6 || Math.hypot(u - 55.2, v - 4.6) < 4.6 || h < 6 && (v > 0.2 && v < 3.9 && u > -26.2 && u < 19.9 || u > -11.5 && u < 15 && v > 3.9 && v < 13 || u > -8 && u < 15.7 && v < -18.9 && v > -28.7) || h < 4 && u < -53 && u > -62 && Math.abs(v + 9) < 2.5 ? 1 : 0; }
+  return u > 18 && u < 51 && v > -15 && v < 0.2 || Math.abs(a) < 11.5 && Math.abs(b) < 10.6 || Math.hypot(u - 59.45, v - 7.33) < 4.6 || h < 6 && (v > 0.2 && v < 3.9 && u > -26.2 && u < 19.9 || u > -11.5 && u < 15 && v > 3.9 && v < 13 || u > -8 && u < 15.7 && v < -18.9 && v > -28.7) || h < 4 && u < -53 && u > -62 && Math.abs(v + 9) < 2.5 ? 1 : 0; }
 export const burgNaehe = (x, z) => Math.min(kasten(...zuUV(x, z), 7, -9, 71, 21) * M, Math.hypot((x - HOHEN.x) / 1.35, z - HOHEN.z) - 48);
 // grobe Hoehe fuer die Ferne: unter Wasserflaechen liegt der Grund sicher tiefer
 export const grob = (x, z) => { const h = gelaende(x, z); if (art(x, z) !== 4) return h; for (const s of SEEN) if (drin(s.p, x, z)) return Math.min(h, s.y - 9); return h - 1; };
@@ -108,6 +108,7 @@ function knoten(x, z, k, H, A) {
   let way = 1 - smooth(-0.5, 0.7, info.weg + wob); const wiese = wald || a === 2 ? 0 : 1;
   let g = lerp(0.5 + 0.5 * noise(x * 0.16 + 50, z * 0.16), 0.36 + 0.2 * noise(x * 0.05, z * 0.05), wiese);
   if (Math.abs(x - BURG.x) < 230 && Math.abs(z - BURG.z) < 200) { const [u, v] = zuUV(x, z); way = Math.max(way, 1 - smooth(-3, -1, kasten(u, v, -72, -9, 12, 4))); if (kasten(u, v, 7, -9, 71, 21) < -1) g = 0; }
+  if (Math.hypot((x - HOHEN.x) / 1.35, z - HOHEN.z) < 45) g = 0;
   g *= (1 - way) * smooth(0.2, 1.4, info.bach) * smooth(1, 4, info.see); if (a === 2) g *= 0.3;
   k *= 4; A[k] = g * 255; A[k + 1] = way * 255; A[k + 2] = wiese * 150; A[k + 3] = 255; return h;
 }
@@ -161,17 +162,28 @@ for (const w of WEGE) for (let i = 1; i < w.p.length; i++) { const [ax, az] = w.
 
 export const HAEUSER = D.HAEUSER;
 const uv = (name, u, v, yaw, y) => { const [x, z] = vonUV(u, v); return { name, x, z, yaw: BURG.yaw + yaw, y }; };
+// Startplatz auf dem naechsten Weg, Blick zum Ziel
+function amWeg(name, x, z, zx, zz) { let best = 1e9, q = [x, z]; for (const w of WEGE) for (const p of w.p) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < best) { best = d; q = p; } } return { name, x: q[0], z: q[1], yaw: Math.atan2(q[0] - zx, q[1] - zz) }; }
+const marie = BRUECKEN.filter(b => b.y - b.wasser > 14).sort((a, b) => Math.hypot(a.x - 964, a.z - 344) - Math.hypot(b.x - 964, b.z - 344))[0], bach = BAECHE.filter(b => b.b > 3).sort((a, b) => b.p.length - a.p.length)[0], bq = bach.p.findIndex(q => Math.hypot(q[0] - 1236, q[1] - 607) < 6), b0 = bach.p[bq], b1 = bach.p[bq + 4];
+const hy = 34 * Math.PI / 180, hof = (u, v) => [HOHEN.x + (u * Math.cos(hy) + v * Math.sin(hy)) * M, HOHEN.z + (-u * Math.sin(hy) + v * Math.cos(hy)) * M], [hx, hz] = hof(15, 15);
 export const ORTE = {
-  start: uv('Schlosshof', -44, -9, -Math.PI / 2, BURG.lo + 1),
+  start: uv('Unterer Schlosshof', -33, -9, Math.PI / 2, BURG.lo + 1),
   tor: uv('Vor dem Torbau', -76, -9, -Math.PI / 2),
   oben: uv('Oberer Schlosshof', -10, -9, -Math.PI / 2, BURG.hi + 1),
-  dorf: { name: 'Hohenschwangau, Dorf', x: -330, z: 170, yaw: 1.2 },
-  hohen: { name: 'Schloss Hohenschwangau', x: HOHEN.x + 52, z: HOHEN.z + 8, yaw: 1.4 },
-  see: { name: 'Alpsee', x: -1130, z: 590, yaw: 0.6 },
-  bruecke: { name: 'Marienbrücke', x: 896, z: 330, yaw: -1.2 },
-  schlucht: { name: 'Pöllatschlucht', x: 1010, z: 120, yaw: 0.4 },
-  wiese: { name: 'Wiesen im Norden', x: 200, z: -1100, yaw: Math.PI },
+  halle: uv('Palas: Säulenhalle', 21, -7.5, -Math.PI / 2, BURG.hi + 1),
+  thron: uv('Palas: Thronsaal', 54, -7.6, -1.36, BURG.hi + 12 * M + 1),
+  saenger: uv('Palas: Sängersaal', 26, -7.5, -Math.PI / 2, BURG.hi + 24 * M + 1),
+  aussicht: uv('Turm: Aussicht', 61.5, 12.6, 3.3, BURG.hi + 43 * M + 1),
+  dorf: amWeg('Dorf Hohenschwangau', -330, 170, HOHEN.x, HOHEN.z),
+  hohen: { name: 'Schloss Hohenschwangau', x: hx, z: hz, y: HOHEN.y + 1, yaw: Math.atan2(hx - HOHEN.x, hz - HOHEN.z) + 0.5 },
+  see: amWeg('Am Alpsee', -1120, 640, -1500, 900),
+  bruecke: { name: 'Marienbrücke', x: marie.x, z: marie.z, y: marie.y + 14, yaw: Math.atan2(marie.x - BURG.x, marie.z - BURG.z) },
+  wildbach: { name: 'Im Wildbach Pöllat', x: b0[0], z: b0[1], yaw: Math.atan2(b0[0] - b1[0], b0[1] - b1[1]) },
+  schlucht: amWeg('Untere Pöllatschlucht', 1290, -500, 1280, -200),
+  wiese: amWeg('Wiesen im Norden', 100, -1150, 300, 300),
 };
+// Blickschneise von der Marienbruecke zum Schloss
+export const sichtFrei = (x, z, spitze) => { const dx = BURG.x - marie.x, dz = BURG.z - marie.z, L = Math.hypot(dx, dz), t = ((x - marie.x) * dx + (z - marie.z) * dz) / L / L; if (t < -0.03 || t > 1) return true; const d = Math.abs((x - marie.x) * dz - (z - marie.z) * dx) / L; return d > 9 + t * 60 || spitze < lerp(marie.y - 4, BURG.lo - 6, t); };
 export const LICHTUNGEN = [];
 export const streamDist = bachAbstand, pathDist = (x, z) => wegAbstand(x, z) + 1.5;
 export let belegt = () => false; export const setBelegt = f => { belegt = f; };

@@ -56,6 +56,7 @@ export function wald(scene, mobile, renderer, belegt) {
     if (K.wegAbstand(x, z) < 1.8 || K.bachAbstand(x, z) < 2.5 || belegt(x, z)) continue; const y = K.roh(x, z), nb = K.burgNaehe(x, z); if (K.info.see < 5 || nb < 14 || nb < 60 && w > 0.25 + nb * 0.007) continue;
     const hoch = smooth(180, 520, y), laub = b === 1 ? K.noise(x * 0.012 + 60, z * 0.012 + 9) * 0.75 * (1 - hoch) : b === 5 || b === 3 || b === 0 ? 0.75 * (1 - hoch) : 0.1; let a, s = 0.85 + h2(gi, gj, 5) * 0.55;
     if (h2(gi, gj, 6) < laub) { a = v < 0.5 ? 3 : 4; s *= 1.75; } else { a = Math.floor(v * 3); s *= 1.32 * (1 - 0.35 * smooth(1100, 1900, y)); if (y > 1950 && w > 0.3) continue; }
+    if (!K.sichtFrei(x, z, y + ARTEN[a].h * s)) continue;
     dazu(x, y - 0.2, z, s * lerp(0.5, 1, smooth(14, 130, nb)), a, h2(gi, gj, 7), true);
   }
   const G2 = mobile ? 4200 : 7000, S2 = 27; for (let gi = -Math.ceil(G2 / S2); gi < G2 / S2; gi++) for (let gj = -Math.ceil(G2 / S2); gj < G2 / S2; gj++) { const x = (gi + h2(gi, gj, 11)) * S2, z = (gj + h2(gi, gj, 12)) * S2; if (Math.max(Math.abs(x), Math.abs(z)) < G) continue; const b = K.art(x, z); if (b !== 1 && h2(gi, gj, 13) > 0.02) continue; const y = K.grund(x, z); if (y > 2000 || b === 4) continue; dazu(x, y - 2, z, 1.55 + h2(gi, gj, 14) * 0.6, Math.floor(h2(gi, gj, 15) * 3), h2(gi, gj, 16), false); }
