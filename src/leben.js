@@ -35,7 +35,7 @@ function flammen(scene, feuer) {
 // Springbrunnen, fallende Blaetter, Staub hinter dem Ball und Ringe im Wasser
 export const spur = { v: 0, ground: false, wet: false, y: 0 };
 const draussen = [];
-function kleinkram(scene, mobile, alt) {
+function kleinkram(scene, mobile, alt, K) {
   const o = new THREE.Object3D(), c = new THREE.Color(), nd = 96;
   const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 6, 5), new THREE.MeshLambertMaterial({ color: '#c9f3f7', emissive: '#4aa0ac', emissiveIntensity: 0.5 }), nd); drops.frustumCulled = false; scene.add(drops);
   const nl = mobile ? 40 : 110, lg = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(0.13, 0.2, 1, 1); lg.index = q.index; lg.setAttribute('position', q.attributes.position); lg.setAttribute('uv', q.attributes.uv); lg.setAttribute('r', new THREE.InstancedBufferAttribute(new Float32Array(nl * 4).map(() => R()), 4)); lg.instanceCount = nl;
@@ -69,7 +69,7 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
   for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [30, 74]]) put(hirsch, x, z, 1, 6, 0.9, 7);
   for (const [x, z] of [[5, 58], [-5, 66], [24, 69], [-36, 62], [-52, 34], [-50, -18], [38, 40], [-38, -58], [42, -52], [4, -50]]) put(hase, x, z, 1.15, 4, 0.5, 4.5);
 
-  flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt);
+  flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt, K);
   const lights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a45', 0, 16, 1.4); scene.add(l); return l; });
   feuer.lamps = []; lampen.forEach(([x, y, z]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd879' })); m.position.set(x, y, z); scene.add(m); feuer.lamps.push([x, y, z, 0.6]); });
 

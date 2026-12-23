@@ -32,10 +32,11 @@ export const vonUV = (u, v) => [BURG.x + (u * BURG.c - v * BURG.s) * M, BURG.z +
 export const HOHEN = { x: -519.5 * M, z: 104 * M, y: (858 - NN) * M };
 const kasten = (u, v, cu, cv, hu, hv) => { const a = Math.abs(u - cu) - hu, b = Math.abs(v - cv) - hv; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0); };
 export const hofHoehe = u => u < -40 ? lerp(BURG.tor, BURG.lo, clamp((u + 67) / 14)) : lerp(BURG.lo, BURG.hi, clamp((u + 30) / 16));
+const hofBoden = (u, v) => { const h = hofHoehe(u); if (u > -5) return h; const s = v > -5.7 && u < -13 ? BURG.lo : h; return v > -0.4 ? Math.min(h, lerp(BURG.lo, BURG.hi, clamp((u + 19) / 12))) : Math.min(h, s); };
 function burgberg(x, z, h) {
   if (Math.abs(x - BURG.x) < 230 && Math.abs(z - BURG.z) < 200) {
     const [u, v] = zuUV(x, z), d = Math.min(kasten(u, v, 7, -9, 71, 21), kasten(u, v, -66, -9, 6, 5));
-    if (d < 60) { const k = noise(x * 0.05, z * 0.05), H = hofHoehe(u) - 0.5, frei = smooth(-62, -40, u); // Felssporn: rundherum faellt der Berg steil ab
+    if (d < 60) { const k = noise(x * 0.05, z * 0.05), H = hofBoden(u, v) - 0.5, frei = smooth(-62, -40, u); // Felssporn: rundherum faellt der Berg steil ab
       h = lerp(h, Math.min(h, H - Math.max(0, d - 1.5) * (1.7 + k * 1.6)), frei * (1 - smooth(22 + k * 8, 60, d))); h = lerp(H, h, smooth(0.6, 5 + k * 7, d)); }
   }
   const e = Math.hypot((x - HOHEN.x) / 1.35, z - HOHEN.z); if (e < 95) h = lerp(HOHEN.y - 0.4, h, smooth(44, 92, e));

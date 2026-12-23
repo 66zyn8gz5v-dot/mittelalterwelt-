@@ -130,7 +130,7 @@ async function wechseln(name, sag) {
   let last = performance.now(), t = 0, acc = 0, slow = 0, n = 0;
   const STEP = 1 / 240;
   function loop(now) {
-    if (laedt) { last = now; requestAnimationFrame(loop); return; }
+    requestAnimationFrame(loop); if (laedt) { last = now; return; }
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; U.uTime.value = t;
     if (mode === 'spiel') { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ballMesh.position.copy(ball.p); ballMesh.quaternion.copy(spin); kontakt(); spur.v = Math.hypot(ball.v.x, ball.v.z); spur.ground = ball.ground; spur.wet = ball.wet;
       if (++n % 30 === 0) for (const o of ziele) if (!o.r && Math.hypot(ball.p.x - o.x, ball.p.z - o.z) < 7 && (!o.y || Math.abs(ball.p.y - o.y) < 9) && letzter !== o.name) { letzter = o.name; zeige(o.name); break; } }
@@ -142,7 +142,6 @@ async function wechseln(name, sag) {
     audio?.update(ball.p, Math.hypot(ball.v.x, ball.v.z), ball.ground, jetzt.night, t); renderer.render(scene, camera);
     // zu langsame Geraete bekommen weniger Gras und eine groebere Aufloesung
     slow = slow * 0.97 + raw * 0.03; if (t > 4 && slow > 0.027 && q > 0.45) { q -= 0.18; W.setGrass(q); ratio = Math.max(0.8, ratio * 0.84); size(); slow = 0.018; }
-    requestAnimationFrame(loop);
   }
   $('b-los').disabled = false; $('b-los').textContent = 'Neuschwanstein'; $('b-alt').disabled = false; requestAnimationFrame(loop);
   window.welt = { THREE, RAD, ball, reise, renderer, camera, wechseln, get scene() { return scene; }, get K() { return K; }, get W() { return W; }, titel: a => { mode = a ? 'titel' : 'spiel'; }, set: o => { if (o.yaw !== undefined) yaw = o.yaw; if (o.pitch !== undefined) pitch = o.pitch; if (o.dist) dist = shown = o.dist; if (o.zeit !== undefined) { zeit = o.zeit; $('zeit').textContent = ZEITEN[zeit].n; licht(1); } if (o.keys) Object.assign(keys, o.keys); snap = true; }, step };
