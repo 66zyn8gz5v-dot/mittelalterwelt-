@@ -13,5 +13,5 @@ export async function bauen(scene, mobile, renderer, pause) {
   const sky = Alt.sky(scene, mobile, false), setGrass = Alt.grass(scene, mobile), daten = { K, feuer: G.feuer, rauch: G.rauch, lampen: G.lampen, folgt: true };
   return { K, daten, glow, sky, setGrass, live: life(scene, mobile, daten), aktiv() { hindernisse('alpen'); land.aktiv(); },
     ortswechsel(x, z) { land.update(x, z, true); wald.update(x, z, true); }, bild(f) { land.update(f.x, f.z); wald.update(f.x, f.z); }, baeume: wald.zahl,
-    titel(camera, t) { const a = t * 0.02 + 0.9, c = K.BURG, r = 470 + Math.sin(t * 0.05) * 60; camera.position.set(c.x + Math.sin(a) * r, c.hi + 110 + Math.sin(t * 0.07) * 25, c.z - Math.cos(a) * r); camera.lookAt(c.x - 20, c.hi + 28, c.z + 10); return { x: c.x, y: c.hi, z: c.z }; } };
+    titel(camera, t) { const a = t * 0.02 + 0.9, c = K.BURG, r = 470 + Math.sin(t * 0.05) * 60; camera.position.set(c.x + Math.sin(a) * r, c.hi + 110 + Math.sin(t * 0.07) * 25, c.z - Math.cos(a) * r); camera.lookAt(c.x - 20, c.hi + 28 - (camera.aspect < 1 ? 150 : 45), c.z + 10); return { x: c.x, y: c.hi, z: c.z }; } };
 }
