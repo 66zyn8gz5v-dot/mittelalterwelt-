@@ -4,14 +4,15 @@ import * as K from './karte.js';
 import { U, Bau, toon, patch, laubBild, laubKugel } from './bau.js';
 const { SIZE, HALF, RES, MASK, lerp, smooth, clamp } = K;
 
-const NOISE = `
-float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+export const NOISE = `
+float h21(vec2 p){ p = mod(p, 1024.); p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
   return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`;
 const GROUND = NOISE + `
-uniform sampler2D uMask;
+uniform sampler2D uMask; uniform vec2 uMitte, uM;
+vec2 muv(vec2 p){ return (p - uMitte) * uM.x + uM.y; }
 vec3 groundCol(vec2 p, float slope){
-  vec4 m = texture2D(uMask, p / ${SIZE}. + .5);
+  vec4 m = texture2D(uMask, muv(p));
   float a = vn(p * .11), b = vn(p * .8 + 7.), c = vn(p * 5.);
   vec3 g = mix(vec3(.13,.33,.09), vec3(.24,.46,.11), smoothstep(.35,.6, a + b * .25 - .1));
   vec3 soil = mix(vec3(.30,.17,.075), vec3(.40,.24,.10), step(.5, c));
@@ -32,9 +33,9 @@ export function initTextures() {
   const t = U.uHeight.value = new THREE.DataTexture(half, RES + 1, RES + 1, THREE.RedFormat, THREE.HalfFloatType);
   t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
 }
-const HEIGHT = `uniform sampler2D uHeight; float hAt(vec2 p){ return texture2D(uHeight, ((p + ${HALF}.) / ${SIZE}. * ${RES}. + .5) / ${RES + 1}.).r; }\n`;
+const HEIGHT = `uniform sampler2D uHeight; uniform float uHBasis; HM float hAt(vec2 p){ return uHBasis + texture2D(uHeight, ((p - uMitte + ${HALF}.) / ${SIZE}. * ${RES}. + .5) / ${RES + 1}.).r; }\n`;
 
-function groundMaterial(far) {
+export function groundMaterial(far) {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -88,7 +89,7 @@ export function zweigBild() {
   const im = g.getImageData(0, 0, W, W), p = im.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 8) { p[i] = 62; p[i + 1] = 122; p[i + 2] = 54; } // kein dunkler Saum
   const m = new THREE.DataTexture(new Uint8Array(p.buffer), W, W); m.flipY = false; m.colorSpace = THREE.SRGBColorSpace; m.generateMipmaps = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.magFilter = THREE.LinearFilter; m.anisotropy = 4; m.needsUpdate = true; return m;
 }
-function firGeometry(rand, { h, R, start, layers, tr, low = false, tone = 0 }) {
+export function firGeometry(rand, { h, R, start, layers, tr, low = false, tone = 0 }) {
   const pos = [], nor = [], col = [], uv = [], c = new THREE.Color(), WEISS = [0.97, 0.97];
   const tri = (...vs) => { for (const v of vs) { pos.push(v[0], v[1], v[2]); nor.push(v[3], v[4], v[5]); col.push(v[6], v[7], v[8]); uv.push(v[9] ?? WEISS[0], v[10] ?? WEISS[1]); } };
   // Stamm mit Borkenrillen und Wurzelanlauf
@@ -118,19 +119,23 @@ function firGeometry(rand, { h, R, start, layers, tr, low = false, tone = 0 }) {
   for (const [k, a, z] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z));
   return g;
 }
-function oakGeometry(rand, low) {
-  const B = new Bau(rand); B.weiss = true;
-  B.cyl('#6d4a2f', [0, 5, 0], 0.95, 12, [0, 0, 0], { n: low ? 5 : 12, top: 0.6 });
-  if (!low) for (let i = 0; i < 5; i++) { const a = i * 1.26; B.cone('#64432a', [Math.cos(a) * 1.1, 0.3, Math.sin(a) * 1.1], 0.5, 2.2, [0, -a, 0.9], 6); B.cyl('#6d4a2f', [Math.cos(a) * 1.8, 11, Math.sin(a) * 1.8], 0.32, 5, [0, -a, -0.7], { n: 6, top: 0.6 }); }
-  const blobs = [[0, 17, 0, 5.2], [4, 14, 1, 3.8], [-3.6, 14.4, 2, 3.9], [1, 14, -4, 3.9], [-2, 13.6, -3.4, 3.3], [1.4, 13.4, 4.2, 3.5]];
-  blobs.forEach(([x, y, z, r], i) => B.add(laubKugel(low ? 16 : 44, i + 3, { gross: low ? 0.7 : 0.46 }), '#fff', [x, y, z], [r, r, r], [0, i, 0], 0.08));
+// Laubbaum: Stamm teilt sich in geschwungene Aeste, jeder traegt eigene Blaetterpolster. art 0 Bergahorn (breit), 1 Buche (hoch, glatter grauer Stamm)
+export function laubbaumGeometry(rand, low, art = 0) {
+  const B = new Bau(rand); B.weiss = true; const rinde = art ? ['#8d8a7e', '#7c786c'] : ['#75573c', '#5f4530'], H = art ? 9.5 : 6.5, up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const ast = (a, b, r0, r1, n) => { const d = b.clone().sub(a), L = d.length(); q.setFromUnitVectors(up, d.divideScalar(L)); e.setFromQuaternion(q, 'YXZ'); const m = a.clone().add(b).multiplyScalar(0.5); B.cyl(rinde[Math.floor(rand() * 2)], [m.x, m.y, m.z], r0, L * 1.06, [e.x, e.y, e.z], { n, top: r1 / r0, v: 0.03 }); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), n0 = low ? 6 : 14, k1 = V(0.25, H * 0.5, -0.15), k2 = V(-0.1, H, 0.2); ast(V(0, -1, 0), k1, 0.98, 0.78, n0); ast(k1, k2, 0.79, 0.62, n0);
+  if (!low) for (let i = 0; i < 6; i++) { const a = i * 1.047 + rand() * 0.4; ast(V(Math.cos(a) * 1.75, -0.45, Math.sin(a) * 1.75), V(Math.cos(a) * 0.45, 1.5, Math.sin(a) * 0.45), 0.3, 0.24, 7); }
+  const polster = [], arme = art ? 5 : 6; for (let i = 0; i < arme; i++) { const a = i / arme * 6.283 + rand() * 0.5, w = (art ? 3.1 : 4.6) * (0.85 + rand() * 0.3), y = H + (art ? 3.6 : 2.4) + rand() * 1.6, m = V(Math.cos(a) * w * 0.5, H + 1.5, Math.sin(a) * w * 0.5), z = V(Math.cos(a) * w, y, Math.sin(a) * w); if (!low) { ast(k2, m, 0.42, 0.3, 8); ast(m, z, 0.3, 0.13, 7); for (const s of [-1, 1]) ast(m, V(z.x - s * z.z * 0.4, y - 0.6, z.z + s * z.x * 0.4), 0.18, 0.07, 5); }
+    polster.push([z.x, y, z.z, art ? 2.5 : 2.9]); polster.push([z.x * 0.72 - z.z * 0.42, y + (art ? 3.4 : 2.1), z.z * 0.72 + z.x * 0.42, 2.45]); }
+  polster.push([0, H + (art ? 11.5 : 6.9), 0, 2.7], [0.5, H + (art ? 8.4 : 4.6), -0.4, 3.4]); if (art) polster.push([-0.4, H + 5.6, 0.5, 3.3]); if (!low) { ast(k2, V(0.3, H + (art ? 9 : 5.4), 0), 0.5, 0.12, 8); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.4, w = art ? 3.9 : 6.1; polster.push([Math.cos(a) * w, H + 1.6 + rand() * (art ? 7 : 3), Math.sin(a) * w, 1.25 + rand() * 0.6]); } }
+  polster.forEach(([x, y, z, r], i) => B.add(laubKugel(low ? 13 : 30, i % 5 + 3, { gross: low ? 0.72 : 0.5, flach: 0.74, kern: low ? 0.7 : 0.5 }), new THREE.Color().setHSL(0.27 + (art ? 0.012 : 0) + (rand() - 0.5) * 0.02, 0.2, 0.93), [x, y, z], [r, r, r], [0, i * 1.3, 0], 0.1));
   return B.geometry();
 }
 
 const chunks = [];
 const CH = 40;
 // Verteilt Instanzen in Kacheln, damit nur Sichtbares gezeichnet wird. far = Sichtweite
-function scatter(scene, geo, mat, list, { far = 1e9, near = 0, shadow = true, tint = 0.12, tief } = {}) {
+function streuen(scene, geo, mat, list, { far = 1e9, near = 0, shadow = true, tint = 0.12, tief } = {}) {
   const by = new Map(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color();
   for (const p of list) { const k = Math.floor(p.x / CH) + ',' + Math.floor(p.z / CH); by.has(k) ? by.get(k).push(p) : by.set(k, [p]); }
   for (const [k, ps] of by) {
@@ -150,7 +155,9 @@ export function updateChunks(cam, quality) {
 
 const free = (x, z, m = 0) => K.streamDist(x, z) > 5.5 + m && K.pathDist(x, z) > 2.6 + m && K.clearDist(x, z) > 1.2 + m && K.PLAETZE.every(([a, b, r]) => Math.hypot(x - a, z - b) > r + m);
 
-export function forest(scene, mobile) {
+// Mit sammler werden nur die Formen und Materialien uebergeben, verteilt wird dann woanders
+export function forest(scene, mobile, sammler) {
+  const scatter = sammler || ((...a) => streuen(...a));
   const R = K.rng(7);
   // Eine gemeinsame Windboe laeuft ueber Gras, Buesche und Baeume
   const BOE = NOISE + 'float boe(vec2 w){ return vn(w * .045 - uTime * vec2(.42, .23)) + .35 * vn(w * .13 - uTime * vec2(.9, .5)); }\n';
@@ -175,7 +182,7 @@ export function forest(scene, mobile) {
     { h: 47, R: 6, start: 0.42, layers: 10, tr: 1.45, tone: -0.02 }, { h: 16, R: 3.6, start: 0.1, layers: 7, tr: 0.42, tone: 0.02 },
   ], lists = kinds.map(() => []), oaks = [];
   const S = 6.6;
-  for (let gx = -HALF; gx < HALF; gx += S) for (let gz = -HALF; gz < HALF; gz += S) {
+  if (!sammler) for (let gx = -HALF; gx < HALF; gx += S) for (let gz = -HALF; gz < HALF; gz += S) {
     const x = gx + (R() * 0.8 + 0.1) * S, z = gz + (R() * 0.8 + 0.1) * S, r = Math.hypot(x, z), v = R(), w = R(), s = 0.82 + R() * 0.4, ry = R() * 6.28;
     if (r > 119 || !free(x, z, 0.9)) continue;
     const dens = K.noise(x * 0.035 + 80, z * 0.035 + 20);
@@ -189,31 +196,31 @@ export function forest(scene, mobile) {
     lists[k].push({ x, y, z, s, ry, v: R() - 0.5 }); wurzel(x, y, z, kinds[k].tr * s, kinds[k].h * s);
   }
   // Riesentannen des Baumwipfelpfads
-  for (const [x, z] of [[-16, 46], [-34, 47], [-52, 50]]) { const y = K.height(x, z) - 0.3; lists[2].push({ x, y, z, s: 1.12, ry: x, v: 0 }); wurzel(x, y, z, 1.45 * 1.12, 50); }
+  if (!sammler) for (const [x, z] of [[-16, 46], [-34, 47], [-52, 50]]) { const y = K.height(x, z) - 0.3; lists[2].push({ x, y, z, s: 1.12, ry: x, v: 0 }); wurzel(x, y, z, 1.45 * 1.12, 50); }
   kinds.forEach((k, i) => {
-    scatter(scene, firGeometry(K.rng(i + 3), k), firMat, lists[i], { far: LOD, tief: firTief });
-    scatter(scene, firGeometry(K.rng(i + 3), { ...k, low: true }), firMat, lists[i], { near: LOD, shadow: false });
+    scatter(scene, firGeometry(K.rng(i + 3), k), firMat, lists[i], { far: LOD, tief: firTief, name: 'tanne' + i });
+    scatter(scene, firGeometry(K.rng(i + 3), { ...k, low: true }), firMat, lists[i], { near: LOD, shadow: false, name: 'tanneFern' + i });
   });
-  scatter(scene, oakGeometry(K.rng(5), false), oakMat, oaks, { far: LOD, tief: oakTief });
-  scatter(scene, oakGeometry(K.rng(5), true), oakMat, oaks, { near: LOD, shadow: false });
+  for (const art of [0, 1]) { const l = oaks.filter((_, i) => i % 2 === art); scatter(scene, laubbaumGeometry(K.rng(5 + art), false, art), oakMat, l, { far: LOD, tief: oakTief, name: 'laub' + art });
+    scatter(scene, laubbaumGeometry(K.rng(5 + art), true, art), oakMat, l, { near: LOD, shadow: false, name: 'laubFern' + art }); }
 
   // Ferner Wald bis zum Horizont
   const farList = [];
-  for (let i = 0; i < (mobile ? 2200 : 5200); i++) {
+  if (!sammler) for (let i = 0; i < (mobile ? 2200 : 5200); i++) {
     const a = R() * 6.283, r = 120 + Math.pow(R(), 1.5) * 420, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.max(Math.abs(x), Math.abs(z)) < HALF && r < 121 || K.streamDist(x, z) < 9 || K.noise(x * 0.02 + 3, z * 0.02) < 0.3) continue;
     farList.push([x, K.withStream(x, z, K.base(x, z)) - 1, z, 0.8 + R() * 0.7, R()]);
   }
   // Der Saum direkt hinter der Karte bekommt richtige Tannen, erst dahinter reichen einfache Formen
   const saum = []; for (let i = farList.length; i--;) { const [x, y, z, w, v] = farList[i]; if (Math.hypot(x, z) < 185) { if (!mobile || i % 2) saum.push({ x, y: y + 0.6, z, s: 0.75 + w * 0.3, ry: v * 6.28, v: v - 0.5 }); farList.splice(i, 1); } }
-  scatter(scene, firGeometry(K.rng(4), { ...kinds[1], low: true }), firMat, saum, { shadow: false });
+  scatter(scene, firGeometry(K.rng(4), { ...kinds[1], low: true }), firMat, saum, { shadow: false, name: 'saum' });
   const fb = new Bau(R); fb.cone('#2c6336', [0, 13, 0], 5.6, 20, [0, 0, 0], 6, 0).cone('#3f7d3c', [0, 24, 0], 4.2, 16, [0, 1, 0], 6, 0).cyl('#5b3821', [0, 2, 0], 1, 6, [0, 0, 0], { n: 5 });
   const fm = new THREE.InstancedMesh(fb.geometry(), toon(), farList.length), mm = new THREE.Matrix4(), cc = new THREE.Color();
   farList.forEach(([x, y, z, s, v], i) => { fm.setMatrixAt(i, mm.makeScale(s, s * (0.9 + v * 0.4), s).setPosition(x, y, z)); fm.setColorAt(i, cc.setScalar(0.85 + v * 0.35)); });
-  fm.frustumCulled = false; scene.add(fm);
+  fm.frustumCulled = false; if (!sammler) scene.add(fm);
 
   // ---------- Unterholz: aus Ballsicht riesig ----------
-  const spots = (n, seed, ok, make) => { const r = K.rng(seed), out = []; for (let i = 0; i < n * 6 && out.length < n; i++) { const x = (r() - 0.5) * 226, z = (r() - 0.5) * 226; if (Math.hypot(x, z) < 113 && ok(x, z, r)) out.push({ x, z, y: K.height(x, z), ry: r() * 6.28, s: 1, v: r() - 0.5, ...make(r) }); } return out; };
+  const spots = (n, seed, ok, make) => { if (sammler) return []; const r = K.rng(seed), out = []; for (let i = 0; i < n * 6 && out.length < n; i++) { const x = (r() - 0.5) * 226, z = (r() - 0.5) * 226; if (Math.hypot(x, z) < 113 && ok(x, z, r)) out.push({ x, z, y: K.height(x, z), ry: r() * 6.28, s: 1, v: r() - 0.5, ...make(r) }); } return out; };
   const q = mobile ? 0.5 : 1, wood = (x, z) => free(x, z, -0.6);
   const plane = (w, segs, f) => { // gebogenes, spitz zulaufendes Blatt
     const p = [], n = [], ix = []; for (let i = 0; i <= segs; i++) { const t = i / segs, [y, d, b] = f(t); p.push(-w * b, y, d, 0, y - w * b * 0.35, d, w * b, y, d); n.push(-0.4, 0.9, 0, 0, 1, 0, 0.4, 0.9, 0); if (i) { const a = i * 3; for (const o of [0, 1]) ix.push(a - 3 + o, a - 2 + o, a + o, a - 2 + o, a + 1 + o, a + o); } }
@@ -222,13 +229,13 @@ export function forest(scene, mobile) {
   { const B = new Bau(K.rng(1)), leaf = plane(0.06, 1, t => [0, t * 0.3, 1 - t * 0.85]);
     for (let f = 0; f < 8; f++) { const a = f * 0.785 + (f % 2) * 0.2, L = 1 + (f % 3) * 0.18; for (let i = 1; i < 10; i++) { const t = i / 9, d = t * L, y = Math.sin(t * 2.3) * 0.75 * L, sz = (1 - t * 0.8) * 1.15;
       for (const side of [-1, 1]) B.add(leaf, t > 0.7 ? '#8fc24a' : i % 2 ? '#5d9c3a' : '#4f8c36', [Math.sin(a) * d, y, Math.cos(a) * d], [sz, 1, sz], [0.15, a + side * 1.25, 0]); } }
-    scatter(scene, B.geometry(), smallMat, spots(1500 * q, 11, wood, r => ({ s: 0.6 + r() * 0.9 })), { far: 42, shadow: false }); }
+    scatter(scene, B.geometry(), smallMat, spots(1500 * q, 11, wood, r => ({ s: 0.6 + r() * 0.9 })), { far: 42, name: 'farn', shadow: false }); }
   // Fliegenpilze und Waldpilze
   { const B = new Bau(K.rng(2)); for (const [x, z, s] of [[0, 0, 1], [0.32, 0.2, 0.55], [-0.22, 0.28, 0.4]]) { B.cyl('#f4ead2', [x, 0.2 * s, z], 0.07 * s, 0.5 * s, [0, 0, x * 0.3], { n: 9, top: 0.7 }).cyl('#fff8e6', [x, 0.33 * s, z], 0.11 * s, 0.03 * s, [0, 0, 0], { top: 0.6 });
       B.ball('#d8321f', [x, 0.42 * s, z], [0.27 * s, 0.19 * s, 0.27 * s], [0, 0, 0], 2); for (let i = 0; i < 9; i++) { const a = i * 2.4, e = 0.25 + (i / 9) * 1.0; B.ball('#fff6e4', [x + Math.sin(e) * Math.cos(a) * 0.265 * s, (0.42 + Math.cos(e) * 0.185) * s, z + Math.sin(e) * Math.sin(a) * 0.265 * s], 0.032 * s, [0, 0, 0], 1); } }
-    const l = spots(260 * q, 12, wood, r => ({ s: 0.7 + r() * 1.5 })); l.forEach(p => K.addCollider({ x: p.x, z: p.z, r: 0.07 * p.s, y0: p.y, y1: p.y + 0.5 * p.s })); scatter(scene, B.geometry(), smallMat, l, { far: 50 });
+    const l = spots(260 * q, 12, wood, r => ({ s: 0.7 + r() * 1.5 })); l.forEach(p => K.addCollider({ x: p.x, z: p.z, r: 0.07 * p.s, y0: p.y, y1: p.y + 0.5 * p.s })); scatter(scene, B.geometry(), smallMat, l, { far: 50, name: 'fliegenpilz' });
     const D = new Bau(K.rng(3)); for (const [x, z, s] of [[0, 0, 1], [0.2, 0.1, 0.7], [0.05, 0.22, 0.8], [-0.17, 0.08, 0.5]]) D.cyl('#e8d3a6', [x, 0.12 * s, z], 0.04 * s, 0.3 * s).ball('#b5713a', [x, 0.27 * s, z], [0.14 * s, 0.09 * s, 0.14 * s]);
-    scatter(scene, D.geometry(), smallMat, spots(420 * q, 13, wood, r => ({ s: 0.6 + r() * 1.1 })), { far: 45 }); }
+    scatter(scene, D.geometry(), smallMat, spots(420 * q, 13, wood, r => ({ s: 0.6 + r() * 1.1 })), { far: 45, name: 'pilz' }); }
   // Bemooste Felsen
   { const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position, c = [], N = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 0.9 + 0.18 * K.noise(x * 1.7 + 5, y * 1.7 + z * 1.3 + 5); p.setXYZ(i, x * f, y * f * 0.75, z * f); }
@@ -236,33 +243,33 @@ export function forest(scene, mobile) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     const l = spots(330, 14,  (x, z) => free(x, z, 0.2) || (K.streamDist(x, z) > 2 && K.streamDist(x, z) < 6 && K.pathDist(x, z) > 3), r => ({ s: 0.25 + Math.pow(r(), 3) * 2.6 }));
     for (let i = l.length; i--;) if (K.pathDist(l[i].x, l[i].z) < 1.7 + l[i].s * 1.05) l.splice(i, 1); // Wege bleiben frei
-    l.forEach(o => K.addCollider({ x: o.x, z: o.z, r: 1.02 * o.s, b: 0.77 * o.s, y0: o.y, y1: o.y })); scatter(scene, g, toon(), l, { far: 110 });
-    const peb = spots(1500 * q, 15, (x, z) => K.pathDist(x, z) < 3 && K.streamDist(x, z) > 4 || K.streamDist(x, z) < 5, r => ({ s: 0.03 + r() * 0.09 })); scatter(scene, g, toon(), peb, { far: 26, shadow: false }); }
+    l.forEach(o => K.addCollider({ x: o.x, z: o.z, r: 1.02 * o.s, b: 0.77 * o.s, y0: o.y, y1: o.y })); scatter(scene, g, toon(), l, { far: 110, name: 'fels' });
+    const peb = spots(1500 * q, 15, (x, z) => K.pathDist(x, z) < 3 && K.streamDist(x, z) > 4 || K.streamDist(x, z) < 5, r => ({ s: 0.03 + r() * 0.09 })); scatter(scene, g, toon(), peb, { far: 26, name: 'kiesel', shadow: false }); }
   // Tannenzapfen, Eicheln, Zweige
   { const B = new Bau(K.rng(4)); for (let i = 0; i < 7; i++) for (let j = 0; j < 6; j++) { const a = j * 1.047 + i * 0.52, r = Math.sin((i + 1.2) / 8.4 * 3.14) * 0.13; B.ball(i % 2 ? '#8a5630' : '#a56c3d', [Math.cos(a) * r, Math.sin(a) * r + 0.12, i * 0.065 - 0.2], [0.055, 0.055, 0.05], [0, 0, 0], 1); } 
-    scatter(scene, B.geometry(), toon(), spots(700 * q, 16, wood, r => ({ s: 0.7 + r() * 0.7 })), { far: 26 });
+    scatter(scene, B.geometry(), toon(), spots(700 * q, 16, wood, r => ({ s: 0.7 + r() * 0.7 })), { far: 26, name: 'zapfen' });
     const T = new Bau(K.rng(6)).cyl('#6b4528', [0, 0.04, 0], 0.035, 1.5, [0, 0, 1.57], { n: 5, top: 0.5 }).cyl('#6b4528', [0.25, 0.05, 0.16], 0.02, 0.5, [0, 0.7, 1.5], { n: 4, top: 0.4 });
-    scatter(scene, T.geometry(), toon(), spots(600 * q, 17, wood, r => ({ s: 0.5 + r() })), { far: 30 }); }
+    scatter(scene, T.geometry(), toon(), spots(600 * q, 17, wood, r => ({ s: 0.5 + r() })), { far: 30, name: 'zweig' }); }
   // Umgestuerzte Staemme und Baumstuempfe
   { const B = new Bau(K.rng(8)).cyl('#6b4a30', [0, 0.5, 0], 0.62, 8, [0, 0, 1.57], { n: 14, top: 0.8 }).cyl('#d9b27a', [-4.01, 0.5, 0], 0.55, 0.03, [0, 0, 1.57], { n: 14 }).cyl('#c0935a', [-4.03, 0.5, 0], 0.3, 0.03, [0, 0, 1.57], { n: 14 }).cyl('#6b4a30', [1.5, 1.2, 0.2], 0.15, 1.5, [0.4, 0, -0.5], { n: 7, top: 0.5 });
     for (let i = 0; i < 9; i++) B.ball('#6f9c3c', [i * 0.8 - 3.2, 1.0, (i % 3 - 1) * 0.15], [0.55, 0.14, 0.4], [0, i, 0], 1);
-    const l = spots(34, 18, (x, z) => free(x, z, 3.5), () => ({})); l.forEach(p => { p.y -= 0.1; K.addCollider({ x: p.x, z: p.z, hx: 4, hz: 0.6, c: Math.cos(p.ry), s: Math.sin(p.ry), y0: p.y - 1, y1: p.y + 1.13 }); }); scatter(scene, B.geometry(), toon(), l, { far: 120 });
+    const l = spots(34, 18, (x, z) => free(x, z, 3.5), () => ({})); l.forEach(p => { p.y -= 0.1; K.addCollider({ x: p.x, z: p.z, hx: 4, hz: 0.6, c: Math.cos(p.ry), s: Math.sin(p.ry), y0: p.y - 1, y1: p.y + 1.13 }); }); scatter(scene, B.geometry(), toon(), l, { far: 120, name: 'stamm' });
     const S2 = new Bau(K.rng(9)).cyl('#6b4a30', [0, 0.3, 0], 0.95, 1.2, [0, 0, 0], { n: 16, top: 0.8 }).cyl('#e0bb84', [0, 0.905, 0], 0.72, 0.03, [0, 0, 0], { n: 16, top: 1 }).cyl('#c79a60', [0, 0.92, 0], 0.48, 0.03, [0, 0, 0], { n: 16, top: 1 }).cyl('#e0bb84', [0, 0.935, 0], 0.26, 0.03, [0, 0, 0], { n: 12, top: 1 });
     for (let i = 0; i < 5; i++) S2.cone('#604127', [Math.cos(i * 1.26), 0.05, Math.sin(i * 1.26)], 0.3, 1.3, [0, -i * 1.26, 1.1], 6);
-    const s = spots(50, 19, (x, z) => free(x, z, 0.6), r => ({ s: 0.7 + r() * 0.8 })); s.forEach(p => K.addCollider({ x: p.x, z: p.z, r: 0.85 * p.s, y0: p.y - 1, y1: p.y + 0.93 * p.s })); scatter(scene, S2.geometry(), toon(), s, { far: 100 }); }
+    const s = spots(50, 19, (x, z) => free(x, z, 0.6), r => ({ s: 0.7 + r() * 0.8 })); s.forEach(p => K.addCollider({ x: p.x, z: p.z, r: 0.85 * p.s, y0: p.y - 1, y1: p.y + 0.93 * p.s })); scatter(scene, S2.geometry(), toon(), s, { far: 100, name: 'stumpf' }); }
   // Buesche mit Beeren
   { const B = new Bau(K.rng(10)); B.weiss = true; for (let i = 0; i < 5; i++) { const a = i * 1.257, o = i ? 0.62 : 0; B.add(laubKugel(15, i + 20, { gross: 0.56 }), '#fff', [Math.cos(a) * o, i ? 0.52 : 0.95, Math.sin(a) * o], [0.72, 0.68, 0.72], [0, a, 0], 0.1); } for (let i = 0; i < 18; i++) { const a = i * 2.4, k = 0.35 + (i % 5) * 0.2; B.ball(i % 2 ? '#c8322b' : '#e2543a', [Math.cos(a) * (1.38 - k * 0.42), k, Math.sin(a) * (1.38 - k * 0.42)], 0.06, [0, 0, 0], 1); }
-    scatter(scene, B.geometry(), buschMat, spots(330 * q, 20, (x, z) => free(x, z, 0.4), r => ({ s: 0.8 + r() * 1.1 })), { far: 90 }); }
+    scatter(scene, B.geometry(), buschMat, spots(330 * q, 20, (x, z) => free(x, z, 0.4), r => ({ s: 0.8 + r() * 1.1 })), { far: 90, name: 'busch' }); }
   // Blumen
   const flower = (petal, mid, n, big) => { const B = new Bau(K.rng(21)); for (let k = 0; k < 4; k++) { const x = Math.cos(k * 2) * 0.22 * (k ? 1 : 0), z = Math.sin(k * 2) * 0.22 * (k ? 1 : 0), h = 0.42 + k * 0.06; B.cyl('#5b9438', [x, h / 2, z], 0.012, h, [0, 0, 0], { n: 4 }); for (let i = 0; i < n; i++) { const a = i / n * 6.283; B.ball(petal, [x + Math.cos(a) * big, h, z + Math.sin(a) * big], [big * 0.75, big * 0.25, big * 0.45], [0, -a, 0.25], 1); } B.ball(mid, [x, h + 0.01, z], big * 0.5, [0, 0, 0], 1); } return B.geometry(); };
   const sunny = (x, z, r) => K.grassAt(x, z) > 0.2 && (K.clearDist(x, z) < 1.5 ? r() < 0.8 : r() < 0.16) && K.streamDist(x, z) > 5;
-  [['#ffffff', '#f7c52f', 9, 0.055], ['#5b7fe0', '#f3e27a', 5, 0.05], ['#f0c22c', '#d98a1c', 6, 0.045], ['#d86aa8', '#ffe08a', 5, 0.055]].forEach((f, i) => scatter(scene, flower(...f), smallMat, spots(620 * q, 30 + i, sunny, r => ({ s: 0.8 + r() * 0.8 })), { far: 45, shadow: false }));
+  [['#ffffff', '#f7c52f', 9, 0.055], ['#5b7fe0', '#f3e27a', 5, 0.05], ['#f0c22c', '#d98a1c', 6, 0.045], ['#d86aa8', '#ffe08a', 5, 0.055]].forEach((f, i) => scatter(scene, flower(...f), smallMat, spots(620 * q, 30 + i, sunny, r => ({ s: 0.8 + r() * 0.8 })), { far: 45, name: 'blume' + i, shadow: false }));
   // Schilf am Bach
   { const B = new Bau(K.rng(22)); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + i * 0.05, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.3 + (i % 4) * 0.25; B.cone(i % 2 ? '#7fae45' : '#6a9a3c', [x, h / 2, z], 0.035, h, [0, 0, x * 0.4], 4); if (i % 3 === 0) B.cyl('#7a4a28', [x * 0.8, h, z], 0.05, 0.32, [0, 0, 0], { n: 7 }); }
-    scatter(scene, B.geometry(), smallMat, spots(420 * q, 23, (x, z) => { const d = K.streamDist(x, z); return d > 3.3 && d < 4.7 && Math.abs(x) > 4; }, r => ({ s: 0.7 + r() * 0.7 })), { far: 80 }); }
+    scatter(scene, B.geometry(), smallMat, spots(420 * q, 23, (x, z) => { const d = K.streamDist(x, z); return d > 3.3 && d < 4.7 && Math.abs(x) > 4; }, r => ({ s: 0.7 + r() * 0.7 })), { far: 80, name: 'schilf' }); }
   // Seerosen auf dem Teich
   { const B = new Bau(K.rng(24)); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 2 + (i * 1.7) % 7, x = -84 + Math.cos(a) * r, z = 7 + Math.sin(a) * r; B.cyl('#5c9a45', [x, K.WATER + 0.05, z], 0.55 + (i % 3) * 0.12, 0.04, [0, a, 0], { n: 12 }); if (i % 3 === 0) for (let k = 0; k < 6; k++) B.ball('#f7c6dc', [x + Math.cos(k * 1.047) * 0.13, K.WATER + 0.16, z + Math.sin(k * 1.047) * 0.13], [0.13, 0.05, 0.08], [0, -k * 1.047, 0.6], 1); }
-    scene.add(B.mesh(toon())); }
+    if (!sammler) scene.add(B.mesh(toon())); }
 }
 
 // ---------- Gras ----------
@@ -279,15 +286,15 @@ export function grass(scene, mobile) {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec2 aOff, aRnd; attribute float aT; uniform float uTime; uniform vec2 uCenter; uniform vec3 uBall; varying vec3 vG; varying float vT;` + HEIGHT + GROUND)
+        attribute vec2 aOff, aRnd; attribute float aT; uniform float uTime; uniform vec2 uCenter; uniform vec3 uBall; varying vec3 vG; varying float vT;` + HEIGHT.replace('HM', 'uniform vec2 uMitte;') + GROUND.replace('uniform vec2 uMitte, uM;', 'uniform vec2 uM;'))
         .replace('#include <begin_vertex>', `
         vec2 w = aOff + ${L.toFixed(1)} * floor((uCenter - aOff) / ${L.toFixed(1)} + .5);
-        vec4 mk = texture2D(uMask, w / ${SIZE}. + .5);
+        vec4 mk = texture2D(uMask, muv(w));
         float edge = 1. - smoothstep(${(L * 0.36).toFixed(1)}, ${(L * 0.49).toFixed(1)}, max(abs(w.x - uCenter.x), abs(w.y - uCenter.y)));
         float hgt = mk.r * ${hs} * (.6 + aRnd.x * .75) * edge * step(.09, mk.r) * mix(.12, 1., smoothstep(.7, 2.1, distance(w, cameraPosition.xz)));
         float an = aRnd.y * 6.283, cs = cos(an), sn = sin(an);
         vec3 lp = position * vec3(1., hgt, 1.); lp.xz = mat2(cs, -sn, sn, cs) * lp.xz * (hgt > .01 ? 1. : 0.);
-        float y0 = hAt(w);
+        float y0 = hAt(w); lp *= 1. - smoothstep(.8, 1.3, abs(hAt(w + vec2(1., 0.)) - y0) + abs(hAt(w + vec2(0., 1.)) - y0));
         // Windboeen laufen als Wellen durch die Wiese
         float gust = vn(w * .09 - uTime * vec2(.84, .46)) * .75 + .3 * vn(w * .045 - uTime * vec2(.42, .23)); float bend = (gust - .3) * 1.15 + sin(uTime * 3.1 + w.x * 1.3 + w.y) * .09 + sin(uTime * 7. + aRnd.x * 40.) * .05 * gust;
         lp.xz += vec2(.85, .5) * bend * aT * aT * hgt;
@@ -312,7 +319,7 @@ export function water(scene) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime;' + HEIGHT + NOISE)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime;' + HEIGHT.replace('HM', 'uniform vec2 uMitte;') + NOISE)
       .replace('#include <color_fragment>', `
         bool inside = max(abs(vW.x), abs(vW.z)) < ${HALF - 1}.; float dep = inside ? vW.y - hAt(vW.xz) : 1.;
         vec2 f = vW.xz; f.y -= 8. * sin(f.x * .045 + .5);
@@ -326,7 +333,7 @@ export function water(scene) {
 }
 
 // ---------- Himmel: ziehende Wolken mit Licht und Schatten, Mond, Sterne, Milchstrasse ----------
-export function sky(scene, mobile) {
+export function sky(scene, mobile, berge = true) {
   const n = 256, d = new Uint8Array(n * n), r0 = K.rng(4242); for (let i = 0; i < d.length; i++) d[i] = r0() * 255;
   const tex = new THREE.DataTexture(d, n, n, THREE.RedFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
   const u = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, cl: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, night: U.uNight, uTime: U.uTime, tn: { value: tex } };
@@ -356,6 +363,7 @@ export function sky(scene, mobile) {
         #include <colorspace_fragment>
       }` }));
   dome.renderOrder = -10; dome.frustumCulled = false; scene.add(dome);
+  if (!berge) return { u, dome };
   const R = K.rng(77);
   // Berge am Horizont mit Schneekappen
   const N = new Bau(R);

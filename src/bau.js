@@ -5,18 +5,20 @@ import { addCollider } from './karte.js';
 export const U = {
   uTime: { value: 0 }, uBall: { value: new THREE.Vector3() }, uBallView: { value: new THREE.Vector3(0, 0, 0) },
   uCenter: { value: new THREE.Vector2() }, uMask: { value: null }, uHeight: { value: null }, uNight: { value: 0 },
+  uMitte: { value: new THREE.Vector2() }, uM: { value: new THREE.Vector2(1 / 240, 0.5) }, uHBasis: { value: 0 },
 };
 
 const ramp = new THREE.DataTexture(new Uint8Array([105, 105, 175, 235, 255]), 5, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
 
 // Alles zwischen Kamera und Ball wird gepunktet durchsichtig, damit der Ball immer zu sehen ist.
-export function patch(mat, { vertPars = '', vert = '', see = true } = {}) {
+export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = '', frag = '' } = {}) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\n' + vertPars)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert);
+    if (frag) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + fragPars).replace('#include <color_fragment>', '#include <color_fragment>\n' + frag);
     if (see) s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uBallView;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
@@ -26,7 +28,7 @@ export function patch(mat, { vertPars = '', vert = '', see = true } = {}) {
           if (tt < .93 && length(vp - uBallView * max(tt, 0.)) < .85 && dot(vp - uBallView, viewMatrix[1].xyz) > .0 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 4.) > .5) discard;
         }`);
   };
-  mat.customProgramCacheKey = () => vertPars + vert + see;
+  mat.customProgramCacheKey = () => vertPars + vert + see + frag;
   return mat;
 }
 export const toon = (o = {}, p) => patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }), p);
@@ -96,10 +98,10 @@ export function laubBild() {
   const m = laubTex = new THREE.DataTexture(o, 1024, 512); m.colorSpace = THREE.SRGBColorSpace; m.generateMipmaps = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.magFilter = THREE.LinearFilter; m.anisotropy = 4; m.needsUpdate = true; return m;
 }
 // Kugel aus Blaetterbuescheln um einen dunklen Kern. n = Zahl der Bueschel
-export function laubKugel(n, seed = 1, { gross = 0.62, flach = 0.85 } = {}) {
+export function laubKugel(n, seed = 1, { gross = 0.62, flach = 0.85, kern: kr = 0.8 } = {}) {
   const pos = [], nor = [], col = [], uv = []; let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const N = new THREE.Vector3(), A = new THREE.Vector3(), Bv = new THREE.Vector3(), v = new THREE.Vector3();
-  const kern = new THREE.IcosahedronGeometry(0.8, 1), kp = kern.attributes.position; for (let i = 0; i < kp.count; i++) { v.fromBufferAttribute(kp, i); pos.push(v.x, v.y * flach, v.z); v.normalize(); nor.push(v.x, v.y, v.z); const h = 0.5 + v.y * 0.1; col.push(0.13 * h, 0.30 * h, 0.09 * h); uv.push(0.006, 0.988); }
+  const kern = new THREE.IcosahedronGeometry(kr, 1), kp = kern.attributes.position; for (let i = 0; i < kp.count; i++) { v.fromBufferAttribute(kp, i); pos.push(v.x, v.y * flach, v.z); v.normalize(); nor.push(v.x, v.y, v.z); const h = 0.5 + v.y * 0.1; col.push(0.13 * h, 0.30 * h, 0.09 * h); uv.push(0.006, 0.988); }
   for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.9, a = i * 2.39996 + r() * 0.4, k = Math.sqrt(Math.max(0, 1 - y * y)); N.set(Math.cos(a) * k, y, Math.sin(a) * k); A.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(N).normalize(); Bv.crossVectors(N, A); const s = gross * (0.85 + r() * 0.4), o = 0.84 + r() * 0.16, l = (0.74 + 0.3 * (y * 0.5 + 0.5)) * (0.9 + r() * 0.25), kipp = (r() - 0.5) * 0.7;
     const P = (x, z) => { v.copy(N).multiplyScalar(o + x * kipp * s * 0.5 - (x * x + z * z) * s * 0.10).addScaledVector(A, x * s).addScaledVector(Bv, z * s); pos.push(v.x, v.y * flach, v.z); v.copy(N).addScaledVector(A, x * 0.3).addScaledVector(Bv, z * 0.3).normalize(); nor.push(v.x, v.y, v.z); col.push(l, l, l * 0.95); uv.push(0.25 + x * 0.235, 0.488 + z * 0.47); };
     P(-1, -1); P(1, -1); P(1, 1); P(-1, -1); P(1, 1); P(-1, 1); }

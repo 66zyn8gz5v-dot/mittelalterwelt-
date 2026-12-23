@@ -187,16 +187,17 @@ export function groundAt(x, z, y) {
 }
 
 // Hindernisse: stehende Zylinder {x,z,r,y0,y1} und gedrehte Quader {x,z,hx,hz,c,s,y0,y1}
-const CELL = 8, grid = new Map();
+const CELL = 8, gitter = { wald: new Map(), alpen: new Map() }; let grid = gitter.wald;
+export const hindernisse = welt => { grid = gitter[welt]; };
 export function addCollider(c) {
   const R = c.r ?? Math.hypot(c.hx, c.hz);
   for (let i = Math.floor((c.x - R - 1) / CELL); i <= Math.floor((c.x + R + 1) / CELL); i++)
     for (let j = Math.floor((c.z - R - 1) / CELL); j <= Math.floor((c.z + R + 1) / CELL); j++) {
-      const k = i * 1000 + j;
+      const k = i * 100003 + j;
       grid.has(k) ? grid.get(k).push(c) : grid.set(k, [c]);
     }
 }
-export const collidersNear = (x, z) => grid.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) || [];
+export const collidersNear = (x, z) => grid.get(Math.floor(x / CELL) * 100003 + Math.floor(z / CELL)) || [];
 
 // Kugel gegen Hindernis: liefert [nx, ny, nz, Eindringtiefe] oder null
 export function hit(c, p, r) {
@@ -226,3 +227,9 @@ export function hit(c, p, r) {
   const ey = p.y - cy, d = Math.hypot(ex, ey, ez);
   return d < r && d > 1e-6 ? [ex / d, ey / d, ez / d, r - d] : null;
 }
+
+// Fliessendes Wasser fuer die Spielphysik: Spiegel und Stroemung oder null
+export const GRENZE = 113, SICHT = 1;
+export const wasser = (x, z) => height(x, z) < WATER ? { y: WATER, vx: 0.9, vz: 0.36 * Math.cos(x * 0.045 + 0.5) * 0.9 } : null;
+export const innen = () => 0;
+export const bachAbstand = streamDist;
