@@ -54,7 +54,7 @@ export class Bau {
       v.fromBufferAttribute(p, i).applyMatrix4(M); this.pos.push(v.x, v.y, v.z);
       v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); this.nor.push(v.x, v.y, v.z);
       gc ? this.col.push(gc.getX(i) * l, gc.getY(i) * l, gc.getZ(i) * l) : this.col.push(C.r * l, C.g * l, C.b * l);
-      u ? this.uv.push(u.getX(i), u.getY(i)) : this.uv.push(0, 0);
+      this.weiss && !geo.userData.laub ? this.uv.push(0.006, 0.988) : u ? this.uv.push(u.getX(i), u.getY(i)) : this.uv.push(0, 0);
     }
     return this;
   }
@@ -78,3 +78,31 @@ export class Bau {
   }
   mesh(mat, shadow = true) { const m = new THREE.Mesh(this.geometry(), mat); m.castShadow = m.receiveShadow = shadow; return m; }
 }
+
+// ---------- Laub: gemalte Blaetterbueschel (links) und Efeuranken (rechts) ----------
+let laubTex;
+export function laubBild() {
+  if (laubTex) return laubTex;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); let q = 5; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  const ton = (h, s, l) => `hsl(${h} ${s}% ${l}%)`;
+  const blatt = (x, y, a, L, hell) => { g.save(); g.translate(x, y); g.rotate(a); const h = 88 + r() * 16; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * 0.5, -L * 0.2, L * 0.42, -L * 0.75, 0, -L); g.bezierCurveTo(-L * 0.42, -L * 0.75, -L * 0.5, -L * 0.2, 0, 0); g.fillStyle = ton(h, 48, hell); g.fill(); g.clip(); g.fillStyle = ton(h - 8, 52, hell + 9); g.fillRect(0, -L, L, L); g.strokeStyle = ton(h, 45, hell - 9); g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.stroke(); g.restore(); };
+  for (let i = 0; i < 95; i++) { const k = i / 95, a = i * 2.4, d = Math.sqrt(1 - k) * 185; blatt(256 + Math.cos(a) * d, 262 + Math.sin(a) * d, a + 1.571 + (r() - 0.5) * 1.1, 56 + r() * 18, 27 + k * 20 + r() * 5); }
+  const efeu = (x, y, R, a, hell) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * 6.283, w = R * (0.62 + 0.38 * Math.pow(Math.abs(Math.cos(t * 2.5)), 1.4)) * (Math.abs(t - 3.1416) < 0.5 ? 0.62 : 1); g.lineTo(Math.sin(t) * w, -Math.cos(t) * w); } g.fillStyle = ton(105 + r() * 14, 42, hell); g.fill(); g.strokeStyle = ton(82, 45, hell + 20); g.lineWidth = 2; for (const b of [0, 1.25, -1.25]) { g.beginPath(); g.moveTo(0, R * 0.4); g.lineTo(Math.sin(b) * R * 0.72, -Math.cos(b) * R * 0.72); g.stroke(); } g.restore(); };
+  g.strokeStyle = '#6b5232'; g.lineWidth = 6; g.beginPath(); g.moveTo(768, 6); g.bezierCurveTo(700, 170, 840, 320, 768, 500); g.stroke();
+  for (let i = 0; i < 34; i++) { const t = i / 34, y = 42 + t * 420, w = 150 * (1 - t * 0.55); efeu(768 + (i % 2 ? 1 : -1) * r() * w, y, 40 + r() * 13 - t * 9, Math.PI + (r() - 0.5) * 1.3, 24 + r() * 17); }
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 12, 12);
+  const im = g.getImageData(0, 0, 1024, 512), p = im.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] < 8) { p[i] = 78; p[i + 1] = 124; p[i + 2] = 52; }
+  const o = new Uint8Array(p.length); for (let y = 0; y < 512; y++) o.set(p.subarray(y * 4096, y * 4096 + 4096), (511 - y) * 4096);
+  const m = laubTex = new THREE.DataTexture(o, 1024, 512); m.colorSpace = THREE.SRGBColorSpace; m.generateMipmaps = true; m.minFilter = THREE.LinearMipmapLinearFilter; m.magFilter = THREE.LinearFilter; m.anisotropy = 4; m.needsUpdate = true; return m;
+}
+// Kugel aus Blaetterbuescheln um einen dunklen Kern. n = Zahl der Bueschel
+export function laubKugel(n, seed = 1, { gross = 0.62, flach = 0.85 } = {}) {
+  const pos = [], nor = [], col = [], uv = []; let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+  const N = new THREE.Vector3(), A = new THREE.Vector3(), Bv = new THREE.Vector3(), v = new THREE.Vector3();
+  const kern = new THREE.IcosahedronGeometry(0.8, 1), kp = kern.attributes.position; for (let i = 0; i < kp.count; i++) { v.fromBufferAttribute(kp, i); pos.push(v.x, v.y * flach, v.z); v.normalize(); nor.push(v.x, v.y, v.z); const h = 0.5 + v.y * 0.1; col.push(0.13 * h, 0.30 * h, 0.09 * h); uv.push(0.006, 0.988); }
+  for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.9, a = i * 2.39996 + r() * 0.4, k = Math.sqrt(Math.max(0, 1 - y * y)); N.set(Math.cos(a) * k, y, Math.sin(a) * k); A.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(N).normalize(); Bv.crossVectors(N, A); const s = gross * (0.85 + r() * 0.4), o = 0.84 + r() * 0.16, l = (0.74 + 0.3 * (y * 0.5 + 0.5)) * (0.9 + r() * 0.25), kipp = (r() - 0.5) * 0.7;
+    const P = (x, z) => { v.copy(N).multiplyScalar(o + x * kipp * s * 0.5 - (x * x + z * z) * s * 0.10).addScaledVector(A, x * s).addScaledVector(Bv, z * s); pos.push(v.x, v.y * flach, v.z); v.copy(N).addScaledVector(A, x * 0.3).addScaledVector(Bv, z * 0.3).normalize(); nor.push(v.x, v.y, v.z); col.push(l, l, l * 0.95); uv.push(0.25 + x * 0.235, 0.488 + z * 0.47); };
+    P(-1, -1); P(1, -1); P(1, 1); P(-1, -1); P(1, 1); P(-1, 1); }
+  const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.userData.laub = true; return g;
+}
+export const efeuBlatt = (() => { const g = new THREE.PlaneGeometry(1, 1, 1, 3).toNonIndexed(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 0.52 + u.getX(i) * 0.46); g.userData.laub = true; return g; })();

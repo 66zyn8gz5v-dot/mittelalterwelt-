@@ -117,7 +117,7 @@ function rawHeight(x, z) {
   let h = withClearings(x, z), sum = 0, w = 0;
   for (const s of STUECKE) {
     const [d, t] = segDist(x, z, s.a, s.b);
-    if (d < 7) { const k = 1 - smooth(1.5, 7, d); sum += lerp(s.ha, s.hb, t) * k * k; w += k * k; }
+    if (d < 8) { const k = 1 - smooth(2.4, 8, d); sum += lerp(s.ha, s.hb, t) * k * k; w += k * k; }
   }
   if (w) h = lerp(h, sum / w, Math.min(1, w));
   return withStream(x, z, h);
@@ -132,7 +132,9 @@ for (let j = 0; j <= RES; j++) for (let i = 0; i <= RES; i++)
 export function height(x, z) {
   const u = clamp((x + HALF) / SIZE * RES, 0, RES - 0.001), v = clamp((z + HALF) / SIZE * RES, 0, RES - 0.001);
   const i = Math.floor(u), j = Math.floor(v), k = j * (RES + 1) + i;
-  return lerp(lerp(heights[k], heights[k + 1], u - i), lerp(heights[k + RES + 1], heights[k + RES + 2], u - i), v - j);
+  // genau dieselben Dreiecke wie im sichtbaren Gelaende, sonst sinkt der Ball ein
+  const a = heights[k], b = heights[k + 1], c = heights[k + RES + 1], d = heights[k + RES + 2], s = u - i, t = v - j;
+  return s + t < 1 ? a + s * (b - a) + t * (c - a) : d + (1 - s) * (c - d) + (1 - t) * (b - d);
 }
 
 // Maske: R Grashoehe, G Weg, B Lichtung
@@ -199,6 +201,11 @@ export const collidersNear = (x, z) => grid.get(Math.floor(x / CELL) * 1000 + Ma
 // Kugel gegen Hindernis: liefert [nx, ny, nz, Eindringtiefe] oder null
 export function hit(c, p, r) {
   let dx = p.x - c.x, dz = p.z - c.z;
+  if (c.b) { // Felsen: flachgedrueckte Kugel
+    const dy = p.y - c.y0, a2 = c.r * c.r, b2 = c.b * c.b, k = Math.sqrt((dx * dx + dz * dz) / a2 + dy * dy / b2) || 1e-6;
+    const gx = dx / a2, gy = dy / b2, gz = dz / a2, g = Math.hypot(gx, gy, gz) || 1e-6, d = k * (k - 1) / g;
+    return d < r ? [gx / g, gy / g, gz / g, r - d] : null;
+  }
   const cy = clamp(p.y, c.y0, c.y1);
   let ex, ez;
   if (c.r !== undefined) {
