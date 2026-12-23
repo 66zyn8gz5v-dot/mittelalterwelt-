@@ -1,0 +1,30 @@
+@font-face{font-family:"Grenze Gotisch";src:url(../fonts/grenze-gotisch-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Grenze;src:url(../fonts/grenze-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Grenze;src:url(../fonts/grenze-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{color-scheme:dark;--tanne:#16351f;--pergament:#f7ebcb;--siegel:#c23b2a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--tanne);color:var(--pergament);font:400 19px/1.4 Grenze,Georgia,serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:600 18px/1 Grenze,Georgia,serif;color:var(--pergament);background:#16351fe0;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#24502f}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+#start{position:fixed;left:0;right:0;bottom:0;padding:90px 24px max(28px,4vh);background:linear-gradient(#16351f00,#16351fd9 45%,#16351f)}
+#start>*{max-width:620px;margin-inline:auto}
+h1{font:600 clamp(46px,9vw,84px)/1 "Grenze Gotisch",Georgia,serif;margin-block:0 10px;text-wrap:balance}
+p{margin-block:0 16px;text-wrap:pretty}
+#b-los{display:block;font-size:23px;min-height:56px;padding-inline:30px;background:var(--siegel);margin-inline:auto}
+@media(min-width:668px){#b-los{margin-left:calc(50% - 310px)}}
+#b-los:hover{background:#d94a37}
+#b-los:disabled{background:#5a6b4d;cursor:default}
+#hilfe{margin-top:16px;margin-bottom:0;font-size:17px;opacity:.88}
+#leiste{position:fixed;top:14px;left:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap}
+#orte{position:fixed;top:68px;left:14px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:#102817ee}
+#orte button{text-align:left;padding:0 12px;background:#24502f;font-size:17px}
+#orte button:hover{background:#35703f}
+#ortsname{position:fixed;top:21%;left:16px;right:16px;text-align:center;font:600 clamp(34px,6vw,56px)/1.05 "Grenze Gotisch",Georgia,serif;text-shadow:0 2px 14px #0a1d10cc;opacity:0;transition:opacity .7s;pointer-events:none}
+#ortsname.da{opacity:1}
+#stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;background:#16351f66;border:2px solid #f7ebcb88;pointer-events:none}
+#stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--pergament)}
+#b-sprung{position:fixed;right:20px;bottom:28px;width:92px;height:92px;padding:0;border-radius:50%}
+@media(prefers-reduced-motion:reduce){#ortsname{transition:none}}

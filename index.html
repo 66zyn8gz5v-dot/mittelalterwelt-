@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mittelalterwelt</title>
+<meta name="claude:search" content="Begehbare 3D-Waldwelt im Zeichentrickstil: Man rollt als kleiner Golfball durch einen mittelalterlichen Tannenwald mit wehendem Gras, Bach, Dorf, Windmühle, Baumwipfelpfad und großer Burg. Tageszeit wechselbar, Orte per Karte erreichbar. Grundlage für ein Golfspiel, 3D medieval forest ball exploration game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="src/stil.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="bild" aria-label="3D-Ansicht der Waldwelt"></canvas>
+<div id="ortsname" aria-live="polite"></div>
+<nav id="leiste" hidden>
+  <button id="b-orte" aria-expanded="false" aria-controls="orte">Orte</button>
+  <button id="b-zeit">Tageszeit: <span id="zeit">Morgen</span></button>
+  <button id="b-ton" aria-pressed="true">Ton an</button>
+</nav>
+<div id="orte" hidden></div>
+<div id="stick" hidden><i></i></div>
+<button id="b-sprung" hidden>Hüpfen</button>
+<main id="start">
+  <h1>Mittelalterwelt</h1>
+  <p>Du bist ein Golfball in einem riesigen Tannenwald. Roll über Wurzeln, hinauf in die Wipfel und bis in die Gänge der Burg.</p>
+  <button id="b-los" disabled>Der Wald wächst …</button>
+  <p id="hilfe"></p>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
