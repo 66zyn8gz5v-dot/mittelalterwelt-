@@ -63,9 +63,12 @@ for (const w of [...D.WEGE, ...ZUSATZWEGE]) {
   for (let i = 1; i < p.length; i++) rein(0, { ax: p[i - 1][0], az: p[i - 1][1], bx: p[i][0], bz: p[i][1], ha: h[i - 1], hb: h[i], b, weg, i }, b + 9);
 }
 // Baeche fliessen immer bergab: der Wasserspiegel wird bachabwaerts nie wieder hoeher
+export const FAELLE = []; // Wasserfaelle: steile Strecken werden zu Stufen mit ruhigen Becken
 export const BAECHE = D.BAECHE.map(w => {
   let p = teilen(w, 5); if (grund(...p[0]) < grund(...p[p.length - 1])) p.reverse();
-  let y = 1e9; const h = p.map(q => (y = Math.min(y - 0.012, gelaende(q[0], q[1]) - 0.7))), b = w[0] > 2 ? 3.4 : 1.7, bach = { b, p, h };
+  let y = 1e9; const h = p.map(q => (y = Math.min(y - 0.012, gelaende(q[0], q[1]) - 0.7))), N = 6;
+  for (let g = 0; g + N < h.length; g += N) { const e = h[g + N - 1]; if (h[g] - e > 2.2) for (let i = 0; i < N; i++) h[g + i] = e + (N - 1 - i) * 0.012; if (g && h[g - 1] - h[g] > 2.5) FAELLE.push([p[g][0], h[g], p[g][1], h[g - 1] - h[g], w[0] > 2 ? 3.4 : 1.7]); }
+  const b = w[0] > 2 ? 3.4 : 1.7, bach = { b, p, h };
   for (let i = 1; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), f = (h[i - 1] - h[i]) / L; rein(1, { ax: p[i - 1][0], az: p[i - 1][1], bx: p[i][0], bz: p[i][1], ha: h[i - 1], hb: h[i], b, L, f }, b + 34); }
   return bach;
 });
@@ -167,6 +170,7 @@ const uv = (name, u, v, yaw, y) => { const [x, z] = vonUV(u, v); return { name, 
 function amWeg(name, x, z, zx, zz) { let best = 1e9, q = [x, z]; for (const w of WEGE) for (const p of w.p) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < best) { best = d; q = p; } } return { name, x: q[0], z: q[1], yaw: Math.atan2(q[0] - zx, q[1] - zz) }; }
 const marie = BRUECKEN.filter(b => b.y - b.wasser > 14).sort((a, b) => Math.hypot(a.x - 964, a.z - 344) - Math.hypot(b.x - 964, b.z - 344))[0], bach = BAECHE.filter(b => b.b > 3).sort((a, b) => b.p.length - a.p.length)[0], bq = bach.p.findIndex(q => Math.hypot(q[0] - 1236, q[1] - 607) < 6), b0 = bach.p[bq], b1 = bach.p[bq + 4];
 const hy = 34 * Math.PI / 180, hof = (u, v) => [HOHEN.x + (u * Math.cos(hy) + v * Math.sin(hy)) * M, HOHEN.z + (-u * Math.sin(hy) + v * Math.cos(hy)) * M], [hx, hz] = hof(15, 15);
+const wf = FAELLE.filter(f => f[4] > 2 && Math.hypot(f[0] - marie.x, f[2] - marie.z) < 400).sort((a, b) => b[3] - a[3])[0], wi = bach.p.findIndex(q => q[0] === wf[0] && q[1] === wf[2]), wq = bach.p[wi + 1], wo = bach.p[wi - 1];
 export const ORTE = {
   start: uv('Unterer Schlosshof', -33, -9, Math.PI / 2, BURG.lo + 1),
   tor: uv('Vor dem Torbau', -76, -9, -Math.PI / 2),
@@ -180,6 +184,7 @@ export const ORTE = {
   see: amWeg('Am Alpsee', -1120, 640, -1500, 900),
   bruecke: { name: 'Marienbrücke', x: marie.x, z: marie.z, y: marie.y + 14, yaw: Math.atan2(marie.x - BURG.x, marie.z - BURG.z) },
   wildbach: { name: 'Im Wildbach Pöllat', x: b0[0], z: b0[1], yaw: Math.atan2(b0[0] - b1[0], b0[1] - b1[1]) },
+  fall: { name: 'Pöllat-Wasserfall', x: wq[0], z: wq[1], y: wf[1] + 0.6, yaw: Math.atan2(wq[0] - wo[0], wq[1] - wo[1]) },
   schlucht: amWeg('Untere Pöllatschlucht', 1290, -500, 1280, -200),
   wiese: amWeg('Wiesen im Norden', 100, -1150, 300, 300),
 };

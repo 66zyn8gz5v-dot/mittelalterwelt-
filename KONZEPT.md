@@ -17,6 +17,9 @@
 - `natur.js`: vier Geländestufen, Wald in drei Stufen (nah, mittel, Bilder in der Ferne), Unterholz, Wasser. `bauten.js`: beide Schlösser, Dorf, Brücken.
 - Vereinfacht: Höhendaten sind nur auf rund 30 m genau, der Burgfels ist von Hand herausgearbeitet. Fassaden und Innenräume sind frei nach dem Vorbild gebaut, Hohenschwangau hat noch keine Innenräume.
 - Das Schloss ist begehbar: Torbau, zwei Höfe, Galerien, Ritterhaus, Kemenate, Palas (Säulenhalle, Thronsaal, Sängersaal), Turm mit Wendelrampe bis zur Aussicht.
+- `innen.js`: Wandmalerei, Dielen, Mosaik, Gemälde, Buntglas, Kamine, Rüstungen und Möbel (frei erfunden, vom Vorbild inspiriert). Möbel sind fest, zwischen ihnen bleibt Platz für Bahnen.
+- Dorf mit Maibaum, Kutsche, Gärten, Holzstapeln. Hohenschwangau mit Blumenbeeten. Steile Bachstrecken sind Wasserfälle mit Becken (`FAELLE`).
+- Kleinteile werden in der Ferne ausgeblendet (`sicht` in `bauten.js`). Nach jeder Änderung auch mit echten Tasten und Bildausgabe testen, nicht nur die Physik.
 
 ## Nächste Schichten (Neuschwanstein)
 1. Aussehen und Details verbessern, Leistung messen, Golfschlag (zielen, Kraft, Zurücksetzen, Einlochen).
