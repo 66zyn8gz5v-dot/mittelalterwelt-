@@ -78,12 +78,6 @@ const drin = (p, x, z) => { let r = false; for (let i = 0, j = p.length - 1; i <
 let T = 0; const ab = (s, x, z) => { const dx = s.bx - s.ax, dz = s.bz - s.az; T = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(x - s.ax - dx * T, z - s.az - dz * T); };
 export function wegAbstand(x, z) { let d = 99; for (const s of nahe(0, x, z) || LEER) d = Math.min(d, ab(s, x, z) - s.b); return d; }
 // unter Golfbahnen waechst kein hohes Gras
-export const grasFrei = (x, z) => { for (const s of nahe(3, x, z) || LEER) if (ab(s, x, z) < s.w + 1) return true; return false; };
-// Dorfbahn hinter den Haeusern: Hauptweg vor und nach dem Bauernhaus, Planke zum Eimer, Balken ueber den Teich
-export const DORF = { haus: 254, eimer: [[400, -750], [237, -785.4]], vor: [[478, -753, 2.6], [456, -755, 2.6], [430, -761, 2.6], [405, -760, 2.6], [380, -767, 2.6], [346, -773, 2.6], [315, -772, 2.6], [290, -781, 2.6], [262, -786, 2.6], [235, -785, 2.8], [213, -795, 2.6], [196, -788, 2.4]], nach: [[127, -786, 2.4], [108, -806, 2.5], [84, -815, 2.6], [62, -818, 2.8], [44, -815, 3.4]], planke: [[421, -759.2], [411, -754.5], [401.6, -750.7]], balken: [[208, -794.2], [192, -800], [164, -802], [138, -799], [120.5, -794]] };
-const DB = [[...DORF.vor, [174, -770], [142, -767], ...DORF.nach], DORF.planke, DORF.balken]; export function dorfbahnAbstand(x, z) { if (x < 20 || x > 500 || z < -850 || z > -720) return 99; let d = 99; for (const l of DB) for (let i = 1; i < l.length; i++) d = Math.min(d, ab({ ax: l[i - 1][0], az: l[i - 1][1], bx: l[i][0], bz: l[i][1] }, x, z)); return d; }
-export const STUBEN = [], PLAETZE = [];
-export const TEICH = { x: 164, z: -802, r: 10 };
 export const ohneGras = (s, w) => rein(3, { ...s, w }, w + 3);
 // Stroemung auf einem Stueck Bach festlegen
 export const tempo = (bach, i, j, v) => { for (const l of raster[1].values()) for (const s of l) if (s.bach === bach && s.i >= i && s.i <= j) s.v = v; };
@@ -94,7 +88,7 @@ function ufer(x, z) { let d = 1e9, see = null; for (const s of nahe(2, x, z) || 
 export const seeAbstand = (x, z) => ufer(x, z)?.[0] ?? 99;
 
 // Ist der Ball in einem der Saele oder Gaenge? 0 draussen, 1 drinnen
-export function innen(x, z, y) { for (const s of STUBEN) { const dx = x - s.x, dz = z - s.z, c = Math.cos(s.a), q = Math.sin(s.a); if (Math.abs(dx * c + dz * q) < s.hl && Math.abs(dz * c - dx * q) < s.hb && y > s.y - 1 && y < s.y + 8) return 1; } if (Math.abs(x - BURG.x) > 230 || Math.abs(z - BURG.z) > 200) return 0; const [u, v] = zuUV(x, z), h = (y - BURG.hi) / M; if (h < -5 || h > 33) return 0; const a = (u - 62.6) * 0.978 - (v + 9.6) * 0.208, b = (u - 62.6) * 0.208 + (v + 9.6) * 0.978;
+export function innen(x, z, y) { if (Math.abs(x - BURG.x) > 230 || Math.abs(z - BURG.z) > 200) return 0; const [u, v] = zuUV(x, z), h = (y - BURG.hi) / M; if (h < -5 || h > 33) return 0; const a = (u - 62.6) * 0.978 - (v + 9.6) * 0.208, b = (u - 62.6) * 0.208 + (v + 9.6) * 0.978;
   return u > 18 && u < 51 && v > -15 && v < 0.2 || Math.abs(a) < 11.5 && Math.abs(b) < 10.6 || Math.hypot(u - 59.45, v - 7.33) < 4.6 || h < 6 && (v > 0.2 && v < 3.9 && u > -26.2 && u < 19.9 || u > -11.5 && u < 15 && v > 3.9 && v < 13 || u > -8 && u < 15.7 && v < -18.9 && v > -28.7) || h < 4 && u < -53 && u > -62 && Math.abs(v + 9) < 2.5 ? 1 : 0; }
 export const burgNaehe = (x, z) => Math.min(kasten(...zuUV(x, z), 7, -9, 71, 21) * M, Math.hypot((x - HOHEN.x) / 1.35, z - HOHEN.z) - 48);
 // grobe Hoehe fuer die Ferne: unter Wasserflaechen liegt der Grund sicher tiefer
@@ -111,7 +105,6 @@ export function roh(x, z) {
   if (u) { const [d, see] = u; info.see = d; h = d < 0 ? see.y - 0.15 - Math.min(9, -d * 0.32) : lerp(Math.max(see.y - 0.15 + d * 0.16, Math.min(h, see.y + d * 1.2)), h, smooth(14, 40, d)); }
   let lo = 1e9, hi = -1e9; for (const q of nahe(1, x, z) || LEER) { const d = ab(q, x, z) - q.b, y = lerp(q.ha, q.hb, T); if (d < db) db = d; lo = Math.min(lo, d < 0 ? y - 0.15 - 0.75 * Math.min(1, -d / q.b * 1.6) : y - 0.15 + d * 1.0); if (d > 0) hi = Math.max(hi, y + 0.25 - Math.max(0, d - 2.5) * 0.8); }
   if (db < 90) { if (db > 0.6) h = Math.max(h, hi); h = Math.min(h, lo); }
-  if (Math.abs(x - TEICH.x) < 24 && Math.abs(z - TEICH.z) < 24) { const e = Math.hypot(x - TEICH.x, z - TEICH.z); TEICH.y ??= 16.5; if (e < TEICH.r + 9) h = lerp(e < TEICH.r ? TEICH.y - 0.15 - 1.3 * (1 - (e / TEICH.r) ** 2) : TEICH.y + 0.15, h, smooth(TEICH.r, TEICH.r + 9, e)); }
   info.weg = dw; info.bach = db; return h;
 }
 
@@ -126,7 +119,6 @@ function knoten(x, z, k, H, A) {
   let g = lerp(0.5 + 0.5 * noise(x * 0.16 + 50, z * 0.16), 0.36 + 0.2 * noise(x * 0.05, z * 0.05), wiese);
   if (Math.abs(x - BURG.x) < 230 && Math.abs(z - BURG.z) < 200) { const [u, v] = zuUV(x, z); way = Math.max(way, 1 - smooth(-3, -1, kasten(u, v, -72, -9, 12, 4))); if (kasten(u, v, 7, -9, 71, 21) < -1) g = 0; }
   if (Math.hypot((x - HOHEN.x) / 1.35, z - HOHEN.z) < 45) g = 0;
-  for (const p of PLAETZE) { const e = Math.hypot(x - p.x, z - p.z) + wob; if (e < p.r + 1) way = Math.max(way, 1 - smooth(p.r - 1, p.r + 1, e)); } if (Math.hypot(x - TEICH.x, z - TEICH.z) < TEICH.r + 0.4) g = 0;
   g *= (1 - way) * smooth(0.2, 1.4, info.bach) * smooth(1, 4, info.see); if (a === 2) g *= 0.3;
   for (const s of nahe(3, x, z) || LEER) if (ab(s, x, z) < s.w + 0.7) g = 0;
   k *= 4; A[k] = g * 255; A[k + 1] = way * 255; A[k + 2] = wiese * 150; A[k + 3] = 255; return h;
@@ -170,7 +162,6 @@ export const RINNEN = [];
 const strom = { y: 0, vx: 0, vz: 0 };
 export function wasser(x, z, y) {
   for (const r of RINNEN) { const d = ab(r, x, z); if (d < r.b && Math.abs(y - lerp(r.ha, r.hb, T)) < 1.2) { strom.y = lerp(r.ha, r.hb, T); strom.vx = (r.bx - r.ax) / r.L * r.v; strom.vz = (r.bz - r.az) / r.L * r.v; return strom; } }
-  if (Math.hypot(x - TEICH.x, z - TEICH.z) < TEICH.r) { strom.y = TEICH.y; strom.vx = strom.vz = 0.05; return strom; }
   let best = 0, q = null, t = 0; for (const s of nahe(1, x, z) || LEER) { const d = ab(s, x, z) - s.b; if (d < best) { best = d; q = s; t = T; } }
   if (q) { const v = q.v || clamp((q.b > 3 ? 2.2 : 1.1) + Math.sqrt(Math.max(0, q.f)) * 9, 1.1, 7), mitte = Math.min(1, -best / q.b * 2); strom.y = lerp(q.ha, q.hb, t); const dx = (q.bx - q.ax) / q.L, dz = (q.bz - q.az) / q.L, px = q.ax + (q.bx - q.ax) * t - x, pz = q.az + (q.bz - q.az) * t - z; strom.vx = dx * v * (0.4 + 0.6 * mitte) + px * 0.25; strom.vz = dz * v * (0.4 + 0.6 * mitte) + pz * 0.25; return strom; }
   if (art(x, z) === 4 || nahe(2, x, z)) { const u = ufer(x, z); if (u && u[0] < 0) { strom.y = u[1].y; strom.vx = 0.1; strom.vz = 0.05; return strom; } }
@@ -202,7 +193,6 @@ export const ORTE = {
   wildbach: { name: 'Im Wildbach Pöllat', x: b0[0], z: b0[1], yaw: Math.atan2(b0[0] - b1[0], b0[1] - b1[1]) },
   fall: { name: 'Pöllat-Wasserfall', x: wq[0], z: wq[1], y: wf[1] + 0.6, yaw: Math.atan2(wq[0] - wo[0], wq[1] - wo[1]) },
   schlucht: amWeg('Untere Pöllatschlucht', 1290, -500, 1280, -200),
-  dorf2: amWeg('Dorf am Schlossberg', 60, -735, 200, -700),
   wiese: amWeg('Wiesen im Norden', 100, -1150, 300, 300),
 };
 // Blickschneise von der Marienbruecke zum Schloss
