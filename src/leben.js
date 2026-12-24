@@ -1,9 +1,8 @@
-// Tiere, Feuer, Rauch, Schmetterlinge, Gluehwuermchen, Lichtstrahlen und Klang
+// Feuer, Rauch, Gluehwuermchen, Lichtstrahlen und Klang
 import * as THREE from 'three';
 import { rng, lerp, smooth, noise, clamp } from './karte.js';
 import { U, Bau, toon } from './bau.js';
 import { rauchsaeulen } from './requisiten.js';
-import { reh, hase, bewege } from './tiere.js';
 const R = rng(321);
 
 const RAUSCH = `
@@ -59,26 +58,15 @@ function kleinkram(scene, mobile, alt, K) {
   };
 }
 
-// welt: { K, feuer, rauch, lampen, folgt }. Mit folgt wandern Tiere, Falter und Strahlen mit dem Ball durch die grosse Karte
+// welt: { K, feuer, rauch, lampen, folgt }. Mit folgt wandern die Strahlen mit dem Ball durch die grosse Karte
 export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) {
   const um = (v, m, L) => folgt ? m + ((v - m) % L + L * 1.5) % L - L / 2 : v;
-  const herd = [];
-  const put = (make, x, z, sc, sp, shy) => { const T = make(); T.g.scale.setScalar(sc); T.g.position.set(x, 0, z); T.g.rotation.order = 'YXZ'; scene.add(T.g); herd.push({ T, g: T.g, hx: x, hz: z, a: R() * 6, t: R() * 5, go: 0, sp, shy, v: 0 }); };
-  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [70, 66]]) put(() => reh(x + z > 0 || x > 0), x, z, x < -45 ? 0.82 : 0.95, 6, 7);
-  for (const [x, z] of [[5, 58], [-5, 66], [24, 69], [-36, 62], [-52, 34], [-50, -18], [38, 40], [-38, -58], [42, -52], [4, -50]]) put(hase, x, z, 1.15, 4, 4.5);
-
   flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt, K);
   const lights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a45', 0, 16, 1.4); scene.add(l); return l; });
   feuer.lamps = []; lampen.forEach(([x, y, z, klein]) => { if (klein) { feuer.lamps.push([x, y, z, 0.6]); return; } const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd879' })); m.position.set(x, y, z); scene.add(m); feuer.lamps.push([x, y, z, 0.6]); });
 
   // Rauch
 rauchsaeulen(scene, rauch, mobile);
-
-  // Schmetterlinge
-  const nb = mobile ? 30 : 70, wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.07, .16, 0, -.13, .13, 0, .02, 0, 0, -.02, .13, 0, .02, .1, 0, .13, 0, 0, -.07, -.13, 0, .02, -.16, 0, -.13, 0, 0, -.02, -.1, 0, .13, -.13, 0, .02], 3));
-  const flies = new THREE.InstancedMesh(wing, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), nb), fd = []; const cols = ['#ffd23f', '#ff8a3d', '#ffffff', '#7fb2ff', '#ff9ec7'];
-  flies.material.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += abs(position.x) * 1.3 * sin(uTime * 16. + instanceMatrix[3].y * 9.);'); };
-  for (let i = 0; i < nb; i++) { const l = K.LICHTUNGEN[i % 9], t = R(); fd.push(folgt ? [R() * 90, R() * 90, R() * 9] : [lerp(l.a[0], l.b[0], t) + (R() - 0.5) * 12, lerp(l.a[1], l.b[1], t) + (R() - 0.5) * 12, R() * 9]); flies.setColorAt(i, new THREE.Color(cols[i % 5])); } flies.frustumCulled = false; scene.add(flies);
 
   // Pollen am Tag, Gluehwuermchen in der Nacht: folgen dem Ball
   const nP = mobile ? 160 : 420, pg = new THREE.BufferGeometry(), pa = new Float32Array(nP * 3).map(() => R()); pg.setAttribute('position', new THREE.BufferAttribute(pa, 3));
@@ -89,26 +77,11 @@ rauchsaeulen(scene, rauch, mobile);
   const rays = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0.1 }, uTime: U.uTime }, vertexShader: 'varying vec2 u; varying float f, s; void main(){ u = uv; vec4 v = modelViewMatrix * instanceMatrix * vec4(position, 1.); s = instanceMatrix[3].x; f = smoothstep(4., 14., -v.z) * smoothstep(90., 40., -v.z); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform float k, uTime; varying vec2 u; varying float f, s; void main(){ float a = smoothstep(0., .4, u.x) * smoothstep(1., .6, u.x) * smoothstep(0., .25, u.y) * smoothstep(1., .45, u.y); gl_FragColor = vec4(vec3(1., .88, .55) * a * f * k * (.7 + .3 * sin(uTime * .5 + s)), 1.); }' }), 46);
   const rp = []; while (rp.length < 46) { if (folgt) { rp.push([R() * 180, 0, R() * 180, 2 + R() * 3]); continue; } const x = (R() - 0.5) * 180, z = (R() - 0.5) * 180; if (K.pathDist(x, z) < 10 && K.pathDist(x, z) > 2.5 && Math.hypot(x, z + 85) > 45) rp.push([x, K.height(x, z) - 1, z, 2 + R() * 3]); } rays.frustumCulled = false; scene.add(rays);
 
-  // Voegel am Himmel
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.5, 0, 0, .5, 1.6, 0, .1, 0, 0, .5, 0, 0, -.5, -1.6, 0, .1], 3)); const birds = new THREE.InstancedMesh(bg, new THREE.MeshBasicMaterial({ color: '#2e3440', side: THREE.DoubleSide }), 14); birds.material.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += abs(position.x) * .6 * sin(uTime * 5. + instanceMatrix[3].x);'); }; birds.frustumCulled = false; scene.add(birds);
-
   const o = new THREE.Object3D();
   return (dt, t, ball, cam, sunDir, night) => {
-    for (const a of herd) {
-      if (folgt) { const hx = um(a.hx, ball.x, 150), hz = um(a.hz, ball.z, 150); if (Math.hypot(hx - a.hx, hz - a.hz) > 1) { a.hx = hx; a.hz = hz; a.g.position.set(hx, 0, hz); a.weg = K.art(hx, hz) === 4 || K.belegt(hx, hz) || Math.abs(K.roh(hx, hz) - K.roh(hx + 4, hz)) > 3; } if (a.weg) { a.g.visible = false; continue; } }
-      const p = a.g.position, dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz);
-      if (d > 70) { a.g.visible = false; continue; } a.g.visible = true; a.t -= dt;
-      const flee = d < a.shy; if (flee) { a.a = Math.atan2(dx, dz); a.go = 0.8; } else if (a.t < 0) { a.t = 2 + Math.random() * 5; a.go = Math.random() < 0.5 ? 1 + Math.random() : 0; a.a = Math.hypot(p.x - a.hx, p.z - a.hz) > 7 ? Math.atan2(a.hx - p.x, a.hz - p.z) : Math.random() * 6.28; }
-      if (a.go > 0) { a.go -= dt; a.v += (a.sp * (flee ? 1 : 0.17) - a.v) * Math.min(1, dt * 4); const v = a.v * dt, nx = p.x + Math.sin(a.a) * v, nz = p.z + Math.cos(a.a) * v; if (K.streamDist(nx, nz) > 5 && !K.collidersNear(nx, nz).some(c => K.hit(c, { x: nx, y: p.y + 0.4, z: nz }, 0.4))) { p.x = nx; p.z = nz; } else a.a += 1.5; }
-      else a.v *= Math.exp(-dt * 6);
-      let da = a.a - a.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); a.g.rotation.y += da * Math.min(1, dt * 7);
-      p.y = K.height(p.x, p.z); bewege(a.T, dt, t, a.v, a.go > 0 || flee ? 0 : Math.sin(t * 0.4 + a.hx) > -0.2 ? 1 : 0, flee || d < a.shy * 1.7 ? 1 : 0, Math.sin(t * 0.7 + a.hz) * 0.6);
-    }
-    extra(dt, t, ball, cam, night); if (folgt) { const d = K.innen(ball.x, ball.z, ball.y) < 0.5; for (const m of draussen) m.visible = d; flies.visible = d && ball.y - K.height(ball.x, ball.z) < 9; rays.visible = d; pts.visible = d; }
+    extra(dt, t, ball, cam, night); if (folgt) { const d = K.innen(ball.x, ball.z, ball.y) < 0.5; for (const m of draussen) m.visible = d; rays.visible = d; pts.visible = d; }
     const near = [...feuer, ...(feuer.lamps || [])].map(f => [Math.hypot(f[0] - ball.x, f[1] - ball.y, f[2] - ball.z), f]).sort((a, b) => a[0] - b[0]);
     lights.forEach((l, i) => { const n = near[i]; if (n) { l.position.set(n[1][0], n[1][1] + 0.3, n[1][2]); l.intensity = smooth(26, 14, n[0]) === 0 && n[0] > 26 ? 0 : (5 + 13 * night) * Math.min(1, 0.25 + n[1][3] * 1.8) * (1 - smooth(14, 26, n[0])) * (0.82 + 0.3 * noise(t * 7 + i * 31, i * 5) + 0.12 * (noise(t * 19, i * 9) - 0.5)); l.position.x += (noise(t * 5, i) - 0.5) * 0.12; } });
-    fd.forEach(([x, z, p], i) => { const px = um(x, ball.x, 90) + Math.sin(t * 0.5 + p) * 3 + Math.sin(t * 1.7 + p) * 0.6, pz = um(z, ball.z, 90) + Math.cos(t * 0.4 + p * 2) * 3; o.position.set(px, (folgt ? K.groundAt(px, pz, ball.y + 3) : K.height(px, pz)) + 0.8 + Math.sin(t * 1.9 + p) * 0.35, pz); o.rotation.set(0, Math.sin(t * 0.5 + p) * 3, 0); o.scale.setScalar(night > 0.6 ? 0 : 1); o.updateMatrix(); flies.setMatrixAt(i, o.matrix); }); flies.instanceMatrix.needsUpdate = true;
-    for (let i = 0; i < 14; i++) { const a = t * 0.07 + (i > 7 ? 2.4 : 0) + (i % 7) * 0.05, r = 85 + (i % 7) * 5 + (i > 7 ? 40 : 0); o.position.set((folgt ? ball.x : 0) + Math.cos(a) * r, (folgt ? ball.y + 45 : 78) + (i % 3) * 3 + Math.sin(t + i) * 1.4, (folgt ? ball.z : -30) + Math.sin(a) * r); o.rotation.set(0, -a + Math.PI, 0); o.scale.setScalar(1.1); o.updateMatrix(); birds.setMatrixAt(i, o.matrix); } birds.instanceMatrix.needsUpdate = true;
     // Strahlen kippen mit der Sonne und zeigen immer zur Kamera
     const hy = Math.atan2(cam.x - ball.x, cam.z - ball.z), lean = Math.atan2(sunDir.x * Math.cos(hy) - sunDir.z * Math.sin(hy), Math.max(0.35, sunDir.y));
     rp.forEach(([x, y, z, w], i) => { if (folgt) { x = um(x, ball.x, 180); z = um(z, ball.z, 180); y = K.art(x, z) === 1 && Math.hypot(x - ball.x, z - ball.z) > 14 && !K.belegt(x, z) ? K.height(x, z) - 1 : -9999; } o.position.set(x, y, z); o.rotation.set(0, hy, -lean, 'YXZ'); o.scale.set(w, 26, 1); o.updateMatrix(); rays.setMatrixAt(i, o.matrix); }); rays.instanceMatrix.needsUpdate = true; rays.material.uniforms.k.value = 0.2 * (1 - night) * (1 - smooth(0.55, 0.95, sunDir.y));
@@ -126,7 +99,6 @@ export function sound(welt) { // welt() liefert die gerade gespielte Karte
   return {
     toggle() { on = !on; out.gain.setTargetAtTime(on ? 0.7 : 0, A.currentTime, 0.05); return on; },
     bump(v) { const t = A.currentTime, k = Math.min(0.5, v * 0.05); beep(420, 130, t, 0.11, k, 'triangle'); beep(1500, 700, t, 0.03, k * 0.4, 'square'); },
-    gans() { const t = A.currentTime; for (const [z, f] of [[0, 1], [0.2, 0.94], [0.46, 1.04]]) { beep(330 * f, 520 * f, t + z, 0.05, 0.10, 'sawtooth'); beep(520 * f, 380 * f, t + z + 0.05, 0.11, 0.13, 'sawtooth'); beep(1040 * f, 800 * f, t + z + 0.05, 0.1, 0.05, 'square'); } },
     spannen(k) { const t = A.currentTime; if (!zug) { zug = A.createOscillator(); zugG = A.createGain(); zug.type = 'triangle'; zugG.gain.value = 0; zug.connect(zugG).connect(out); zug.start(); } zug.frequency.setTargetAtTime(130 + k * 330 + (k > 0.9 ? Math.sin(t * 70) * 14 : 0), t, 0.02); zugG.gain.setTargetAtTime(k ? 0.03 + k * 0.07 : 0, t, k ? 0.04 : 0.015); },
     schlag(k) { const t = A.currentTime; beep(900, 260, t, 0.07, 0.16 + k * 0.25, 'triangle'); beep(2600, 900, t, 0.025, 0.08 + k * 0.1, 'square'); },
     loch() { const t = A.currentTime; beep(300, 180, t, 0.12, 0.2, 'triangle'); [523, 659, 784, 1047].forEach((f, i) => beep(f, f * 0.995, t + 0.25 + i * 0.13, 0.4, 0.12, 'triangle')); },

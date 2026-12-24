@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import * as K from './karte.js';
 import { B2, B3 } from './minigolfplan.js';
 import { grobholz, stumpf } from './holzwerk.js';
-import { hase, reh, vogel } from './tiere.js';
 import { MB, HOLZ, HOLZ2, DUNKEL, HELL, EISEN, STEIN } from './minigolf.js';
 const { lerp, noise } = K, PI = Math.PI, weich = x => x * x * (3 - 2 * x);
 
@@ -29,7 +28,7 @@ function wildnis(W, PL, { felsen = 13, blumen = 11, buesche = 9 }) {
 const holzstoss = (W, u, v, w) => { const { ort, boden, HZ, B, R, pick } = W; ort(u, v, boden(u, v), w); for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) HZ.add(grobholz(1.7, 0.27, 0.27, pick(['#6b4a32', '#5d3f2a', '#74533a']), r * 7 + i + 2), '#fff', [(R() - 0.5) * 0.12, 0.13 + r * 0.24, (i - (4 - r) / 2) * 0.28], [1, 1, 1], [i, 0, 0], 0.05); B.solidBox(0, 0, 0.9, 0.72, 0, 0.85); ort(); };
 
 export function bahn2(W) {
-  const { B, HZ, mach, abschlag, schild, wickel, laterne, bank, ort, punkt, kasten, balken, pfahl, seil, teilnetz, bewegt, teich, entenzug, fels, setze, grasrand, welt, lokal, R, pick, Y0, MG, boden, g } = W, h = 0.3, HO = 0.42;
+  const { B, HZ, mach, abschlag, schild, wickel, laterne, bank, ort, punkt, kasten, balken, pfahl, seil, teilnetz, bewegt, teich, fels, grasrand, block, haeuschen, welt, lokal, R, pick, Y0, MG, boden, g } = W, h = 0.3, HO = 0.42;
   mach([[-12, 2.6], [-12, 5.4], [-8.4, 5.4], [-6.2, 5.4, 0.8], [-5.2, 5.4, 0.8], [-3, 5.4], [7.4, 5.4], [8.8, 4], [8.8, -4], [7.4, -5.4], [-5, -5.4], [-6.4, -6.6], [-12, -6.6], [-12, -1.4], [-6.4, -1.4], [-5, -2.6], [-1.6, -2.6]], 1, HO, [0, 1]);
   mach([[-12, 2.6], [-8.4, 2.6], [-6.2, 2.6, 0.8], [-5.2, 2.6, 0.8], [-3, 2.6], [-1.6, 2.6]], -1, HO); mach([[-0.4, 2.6], [6, 2.6], [6, -2.6], [-0.4, -2.6]], -1, HO);
   abschlag(-10.9, 4); schild(-9.6, 1.6, -PI / 2 + 0.4, 2, B2.par); wickel(-10.4, 5.63, 0, 0.5); wickel(4.6, -5.63, 0, 0.5, 4);
@@ -42,17 +41,19 @@ export function bahn2(W) {
   for (const [u, takt] of [[3.6, 0], [0.7, 1.4]]) { for (const s of [-1, 1]) { pfahl(u, -4 + s * 2.05, -0.4, 3.0, 0.24, HOLZ2); B.solidCyl(u, -4 + s * 2.05, 0.14, -0.4, 3); balken([u - 0.55, -4 + s * 2.05, -0.1], [u, -4 + s * 2.05, 1.5], 0.12, 0.12, HOLZ2, false); } balken([u, -6.35, 2.95], [u, -1.65, 2.95], 0.3, 0.34, HOLZ, false); balken([u, -6.2, 1.9], [u, -1.8, 1.9], 0.16, 0.4, HOLZ2, false);
     for (let i = 0; i < 3; i++) { const v = -4.92 + i * 0.92, M = new MB(R); M.add(grobholz(1.5, 0.72, 0.4, pick(['#6b4a32', '#74533a']), i + 31), '#fff', [0, 0.78, 0], [1, 1, 1], [0, PI / 2, PI / 2], 0.03); for (const y of [0.16, 0.42]) M.box(EISEN, [0, y, 0], [0.45, 0.09, 0.78], [0, 0, 0], 0.03); const m = teilnetz(M, W.holzmat, u, v, h), o = kasten(u, v, 0.2, 0.42, h, h + 1.5), [x, z] = welt(u, v); let hub = 1.1;
       bewegt.push((t, dt, p) => { const f = ((t + takt + i * 1.15) / 3.45) % 1, frei = Math.hypot(p.x - x, p.z - z) > 0.62; if (f < 0.42) hub = frei || hub > 1 ? Math.max(0.02, hub - (frei ? dt * 5 : 0)) : hub; else hub = Math.min(1.1, hub + dt * 1.5); m.position.y = Y0 + h + hub; o.y0 = Y0 + h + hub; o.y1 = o.y0 + 1.5; }); } }
+  // Bewegte Kloetze in der Kurve und vor dem Gruen
+  block(7.4, 0.6, h, { quer: false, ph: 0 }); block(-3.6, -4, h, { ph: 1.2, tempo: 0.9 });
   // Prellholz vor dem Gruen
   for (const [u, v] of [[-7.6, -2.7], [-8.3, -5.3]]) { HZ.add(stumpf(0.3, 0.55, '#5f412b', 5), '#fff', [u, h + 0.22, v], [1, 1, 1], [0, u, 0], 0.03); B.solidCyl(u, v, 0.3, 0, h + 0.55); }
 
   // Teich mit Floss am Seil
-  teich(B2.TEICH, -3.6, u => Math.abs(u + 1) < 0.75, [[-4.2, 0.6, 1], [-3.4, -0.7, 0], [2.1, 0.5, 1], [1.5, -0.8, 0], [-4.6, -0.3, 0]]); entenzug();
+  teich(B2.TEICH, -3.6, u => Math.abs(u + 1) < 0.75, [[-4.2, 0.6, 1], [-3.4, -0.7, 0], [2.1, 0.5, 1], [1.5, -0.8, 0], [-4.6, -0.3, 0]]);
   const q = [-1, 1.42], z = [-1, -1.42], y = B2.TEICH.y + 0.14, FL = new MB(R); for (let i = 0; i < 5; i++) FL.add(grobholz(1.02, 0.2, 0.2, pick(['#6b4a32', '#5d3f2a', '#74533a']), i + 41), '#fff', [(i - 2) * 0.21, 0, 0], [1, 1, 1], [i * 1.3, PI / 2, 0], 0.05); for (const s of [-1, 1]) FL.box('#cdb98f', [0, 0.1, s * 0.34], [1.06, 0.03, 0.06], [0, 0, 0], 0.03).cyl(HOLZ2, [s * 0.5, 0.42, 0.42 * -1], 0.035, 0.75, [0, 0, 0], { n: 7 }); FL.cyl(HOLZ2, [0, 0.62, -0.42], 0.03, 1.02, [0, 0, PI / 2], { n: 7 });
   const m = teilnetz(FL, W.holzmat, ...q, y), S = { t: -1, da: 0 }; for (const s of [-1, 1]) pfahl(-1.72, s * 2.05, -0.5, 1.15, 0.13, HOLZ2); seil([-1.72, 0.95, 2.05], [-1.72, 0.95, -2.05], 0.22, 0.02, '#cdb98f');
   const stell = (k, t) => { const [x, zz] = welt(q[0], lerp(q[1], z[1], k)); m.position.set(x, Y0 + y + Math.sin(t * 1.7) * 0.015, zz); m.rotation.x = Math.sin(t * 1.3) * 0.025; m.rotation.z = Math.sin(t * 1.1 + 1) * 0.03; }; let uhr = 0; bewegt.push(t => { uhr = t; });
 
-  wildnis(W, B2, { felsen: 15, blumen: 13, buesche: 10 }); laterne(-7.6, 1.5); laterne(9.9, -2.4); laterne(-3.4, -6.7); bank(1.5, 6.9, PI); holzstoss(W, 11, 4.4, 0.5);
-  setze(reh(false), 4, 9.4, 0.85, 2.5, 0.8, 'reh'); setze(vogel('gans'), -5, 1.4, 1.05, 1.2, 0.7, 'gans'); setze(hase(), -13.6, 0.5, 1.1, 1.6, 1, 'huhn'); setze(hase(), 11, -6, 1, 1.6, 1, 'huhn'); grasrand(16, 11);
+  wildnis(W, B2, { felsen: 15, blumen: 5, buesche: 1 }); laterne(-7.6, 1.5); laterne(9.9, -2.4); laterne(-3.4, -6.7); bank(1.5, 6.9, PI); holzstoss(W, 11, 4.4, 0.5);
+  grasrand(16, 11);
   void g; void boden; void HELL; void DUNKEL; void punkt; void ort; void MG; void fels;
   return { getragen: () => S.t >= 0, neu() { S.t = -1; }, fahrt(ball, dt, ton) {
     if (S.t < 0) { S.da = Math.max(0, S.da - dt * 0.4); stell(weich(S.da), uhr); if (S.da > 0) return false; const [u, v] = lokal(ball.p.x, ball.p.z); if (Math.abs(u + 1) < 0.6 && v < 2.0 && v > 0.7 && ball.p.y < Y0 + 1.1) { S.t = 0; ton(); } else return false; }
@@ -61,14 +62,12 @@ export function bahn2(W) {
 }
 
 export function bahn3(W) {
-  const { B, HZ, mach, abschlag, schild, wickel, laterne, bank, kasten, rund, balken, pfahl, seil, teilnetz, drehen, bewegt, setze, grasrand, welt, lokal, R, pick, Y0, MG, fass } = W, HO = 0.42;
+  const { B, HZ, mach, abschlag, schild, wickel, laterne, bank, kasten, rund, balken, pfahl, seil, teilnetz, drehen, bewegt, grasrand, block, haeuschen, welt, lokal, R, pick, Y0, MG, fass } = W, HO = 0.42;
   mach([[-4.65, 1.6, 1.5], [-9.4, 1.6, 1.5], [-9.4, 4.4, 1.5], [-1, 4.4, 1.5], [2, 4.4, 0.9], [6.4, 4.4, 0.9], [7.8, 3, 0.9], [7.8, -3, 0.9], [6.4, -4.4, 0.9], [2, -4.4, 0.9], [-1, -4.4], [-5, -4.4], [-6.4, -5.6], [-11, -5.6], [-11, -0.4], [-6.4, -0.4], [-5, -1.6], [-1, -1.6], [2, -1.6, 0.9], [5, -1.6, 0.9], [5, 1.6, 0.9], [2, 1.6, 0.9], [-1, 1.6, 1.5], [-3.35, 1.6, 1.5]], 1, HO);
   abschlag(-8.3, 3, 1.5); schild(-10.6, 1.0, -PI / 2 + 0.45, 3, B3.par); wickel(-2.4, 4.63, 0, 1.7); wickel(3.4, -4.63, 0, 1.1, 4);
 
-  // Schieber: Staemme fahren abwechselnd von beiden Seiten in die Bahn
-  for (const [u, s, ph] of [[-6.4, 1, 0], [-2.2, -1, 1.7], [3.6, 1, 0.8]]) { const y = u > 2 ? 0.9 : 1.5, M = new MB(R); M.add(grobholz(1.9, 0.36, 0.36, pick(['#6b4a32', '#74533a']), 51 + Math.round(u)), '#fff', [0, 0, 0], [1, 1, 1], [0, PI / 2, 0], 0.03); for (const q of [-0.78, 0.78]) M.box(EISEN, [0, 0, q], [0.41, 0.41, 0.1], [0, 0, 0], 0.03);
-    const m = teilnetz(M, W.holzmat, u, 3, y + 0.24), o = kasten(u, 3, 0.19, 0.95, y + 0.02, y + 0.46), v0 = 3 + s * 1.95, hub = 1.35; for (const e of [-1, 1]) { pfahl(u + e * 0.34, 3 + s * 2.3, -0.3, y + 0.95, 0.15, HOLZ2); } balken([u - 0.45, 3 + s * 2.3, y + 0.82], [u + 0.45, 3 + s * 2.3, y + 0.82], 0.16, 0.16, HOLZ, false);
-    bewegt.push(t => { const a = t * 1.25 + ph, k = 0.5 - 0.5 * Math.cos(a), kv = 0.625 * Math.sin(a), v = v0 - s * hub * k, [x, z] = welt(u, v); m.position.x = x; m.position.z = z; drehen(o, u, v); o.vx = -s * hub * kv * Math.sin(MG.yaw); o.vz = -s * hub * kv * Math.cos(MG.yaw); }); }
+  // Bewegte Kloetze, versetzt im Takt
+  block(-6.0, 3, 1.5, { ph: 0 }); block(-2.1, 3, 1.5, { ph: 2.2, farbe: '#3f5a6b' }); block(3.8, 3, 0.9, { ph: 1.1, tempo: 1.2 });
   // Drehkreuz in der Kurve
   { const M = new MB(R), l = 0.78, o = [0, 1].map(() => { const k = kasten(6.4, 0, 1.05, 1.05, 0.94, 1.36); k.hx = l; k.hz = 0.09; k.om = 0.7; return k; }); for (const w of [0, PI / 2]) M.add(grobholz(l * 2, 0.24, 0.17, '#74533a', 61), '#fff', [0, 0.24, 0], [1, 1, 1], [0, w, 0], 0.03); M.add(grobholz(0.75, 0.32, 0.32, '#5d3f2a', 62), '#fff', [0, 0.36, 0], [1, 1, 1], [0, 0, PI / 2], 0.03).cyl(EISEN, [0, 0.6, 0], 0.2, 0.06, [0, 0, 0], { n: 12 }); const m = teilnetz(M, W.holzmat, 6.4, 0, 0.9); rund(6.4, 0, 0.17, 0.6, 1.7); bewegt.push(t => { m.rotation.y = MG.yaw + t * 0.7; o.forEach((k, i) => drehen(k, 6.4, 0, t * 0.7 + i * PI / 2)); }); }
   // Fass und Stubben auf dem Weg nach unten
@@ -80,8 +79,8 @@ export function bahn3(W) {
   const arm = teilnetz(A, W.holzmat, -4, pv, py), ruh = 0.36, wurf = -1.5, S = { t: -1, a: ruh, von: null }, ziel = [-7.3, -2.3], LAD = 1.0, SCHW = 0.2, FLUG = 1.15; let uhr = 0; bewegt.push((t, dt) => { uhr = t; if (S.t < 0 && S.a < ruh) S.a = Math.min(ruh, S.a + dt * 0.7); arm.rotation.x = S.a; });
   const spitze = () => { const v = pv + Math.cos(S.a) * 1.32 + Math.sin(S.a) * 0.18, [x, z] = welt(-4, v); return [x, Y0 + py - Math.sin(S.a) * 1.32 + Math.cos(S.a) * 0.18, z]; };
 
-  wildnis(W, B3, { felsen: 18, blumen: 12, buesche: 9 }); laterne(-6.6, 5.6); laterne(9.0, 0.6); laterne(-3.2, -5.6); bank(3.2, 6, PI); holzstoss(W, -13, -4.5, 1.2); seil([-6.24, 1.84, 5.6], [-6.24, 1.8, 5.7], 0.01);
-  setze(reh(true), 1.5, 8.4, 0.95, 2.5, 0.8, 'reh'); setze(hase(), 1, 0.1, 1.1, 0.8, 1, 'huhn'); setze(hase(), 10.4, -4, 1, 1.6, 1, 'huhn'); setze(vogel('braun'), -12.6, 1.8, 0.85, 1.3, 0.55, 'huhn'); grasrand(16, 11);
+  wildnis(W, B3, { felsen: 18, blumen: 5, buesche: 1 }); laterne(-6.6, 5.6); laterne(9.0, 0.6); laterne(-3.2, -5.6); bank(3.2, 6, PI); holzstoss(W, -13, -4.5, 1.2); seil([-6.24, 1.84, 5.6], [-6.24, 1.8, 5.7], 0.01);
+  grasrand(16, 11);
   void uhr;
   return { getragen: () => S.t >= 0, neu() { S.t = -1; }, fahrt(ball, dt, ton) {
     if (S.t < 0) { if (S.a < ruh) return false; const [u, v] = lokal(ball.p.x, ball.p.z); if (Math.abs(u + 4) < 0.5 && v < 1.62 && v > 0.9 && ball.p.y > Y0 + 1.2 && ball.p.y < Y0 + 2.4) S.t = 0; else return false; }

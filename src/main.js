@@ -166,7 +166,6 @@ async function wechseln(name, sag) {
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
     W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b);
     if (q < 0.8) { renderer.shadowMap.autoUpdate = false; bilder++; if (bilder % 2) renderer.shadowMap.needsUpdate = true; } // schwache Geraete: Schatten nur jedes zweite Bild
-    if (spur.ruf) { audio?.[spur.ruf]?.(); spur.ruf = null; }
     audio?.update(ball.p, Math.hypot(ball.v.x, ball.v.z), ball.ground, jetzt.night, t); renderer.render(scene, camera);
     // zu langsame Geraete bekommen weniger Gras und eine groebere Aufloesung
     slow = slow * 0.97 + raw * 0.03; if (t > 4 && slow > 0.027 && q > 0.45) { q -= 0.18; W.setGrass(q); ratio = Math.max(0.8, ratio * 0.84); size(); slow = 0.018; }

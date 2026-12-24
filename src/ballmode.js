@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Bau, toon } from './bau.js';
 import { NOISE } from './muster.js';
 import { smooth, rng, noise } from './karte.js';
-import { form } from './tiere.js';
+import { form } from './form.js';
 const PI = Math.PI, C = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k), KEY = 'mittelalterwelt-ball-2';
 // Farben, mit denen jedes Muster gemalt werden kann
 export const TOENE = [['Rot', '#b8382b'], ['Orange', '#cc6a26'], ['Gelb', '#d9a631'], ['Hellgrün', '#7f9f3f'], ['Tannengrün', '#2f6a45'], ['Türkis', '#3a8f8d'], ['Blau', '#34609f'], ['Violett', '#694688'], ['Rosa', '#c4718c'], ['Braun', '#77492c'], ['Schwarz', '#2c2b2d'], ['Weiß', '#efe9dc']];

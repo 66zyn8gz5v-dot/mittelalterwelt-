@@ -57,3 +57,12 @@ export function rotblume() {
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, b = (i + 1) / 10 * 6.283; V([0, 0.36, 0], gelb); V(dreh(b, 0.24, 0.22), gelb); V(dreh(a, 0.24, 0.22), gelb); }
   return fertig(P, N, T, F);
 }
+
+// Behauener Mauerstein: Laenge in x, Unterkante bei y = 0, Hoehe links und rechts darf verschieden sein (Boeschung)
+export function quader(l, hl, hr, d, saat = 1, rau = 0.016) {
+  const R = rng(saat * 57 + 3), h = Math.max(hl, hr), r = Math.min(0.05, h * 0.28, l * 0.28), g = new THREE.BoxGeometry(2, 2, 2, 3, 3, 3).toNonIndexed(), p = g.attributes.position, half = [l / 2, h / 2, d / 2], N = [], F = [], mal = {};
+  const stufe = (a, k) => { const w = p.array[k * 3 + a], H = half[a]; return Math.abs(w) > 0.99 ? Math.sign(w) * H : Math.sign(w) * (H - r); };
+  for (let i = 0; i < p.count; i++) { const v = [0, 1, 2].map(a => stufe(a, i)), q = v.map((w, a) => Math.max(r - half[a], Math.min(half[a] - r, w))), n = v.map((w, a) => w - q[a]), L = Math.hypot(...n) || 1, k = v.map(w => w.toFixed(3)).join(), z = mal[k] ||= [R() - 0.5, R() - 0.5, R() - 0.5];
+    const o = q.map((w, a) => w + n[a] / L * r + z[a] * rau * 2), t = (o[0] / l + 0.5), hh = hl + (hr - hl) * t; p.setXYZ(i, o[0], (o[1] / h + 0.5) * hh, o[2]); N.push(n[0] / L + z[0] * 0.35, n[1] / L + z[1] * 0.35, n[2] / L + z[2] * 0.35); const f = 0.86 + z[1] * 0.16 + (o[1] / h) * 0.2; F.push(f, f, f); }
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(F, 3)); g.userData.ton = true; return g;
+}

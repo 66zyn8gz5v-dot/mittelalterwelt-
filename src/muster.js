@@ -35,3 +35,13 @@ export const DEKO = { vertPars: 'varying vec2 vT; varying vec3 vWo;', vert: 'vT 
   else if (sat < .52 && mn > .26 && c0.r > c0.b) { float w = vn(sp * .55) * .6 + vn(sq * 1.6) * .4, kelle = vn(vec2(sp.x * 3. + sp.y * 2., sp.y * 9. - sp.x * 2.)), ko = vn(sp * 26.); // Putz: Wolken, Kellenstriche, Korn
     diffuseColor.rgb *= (.80 + .30 * w) * (1. + ((kelle - .5) * .20 + (ko - .5) * .12) * nah); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.92,.80,.60), smoothstep(.52, .8, vn(sq * .8 + 17.)) * .6); }
   else { float a = vn(sp * 2.1), b = vn(vec2(sp.x * 16., sq.y * 5.)), k = 0.; if (mark && vT.y > -5.) k = (vn(vec2(vT.x * 2.5, vT.y * 42.)) - .5) * .34; diffuseColor.rgb *= (.84 + .28 * a) * (1. + ((b - .5) * .16 + k) * nah); } }` };
+
+// Baumrinde: tiefe Risse und Platten, bei heller Rinde Birke. C = Laenge um den Stamm, Hoehe aus vWo.y. Farbe kommt aus vColor
+export const RINDE = (feld, C) => `if (${feld}) { float C = ${C}, hy = vWo.y, fw = fwidth(hy) + .5 * length(fwidth(vWo.xz)), nah = 1. - smoothstep(.03, .22, fw); vec3 b = vColor.rgb, c; float li = dot(b, vec3(.33));
+    if (li > .42) { float st = vn(vec2(C * 1.6, hy * 7.)) * .6 + vn(vec2(C * 5., hy * 22.)) * .4, kn = vn(vec2(C * 1.1 + 5., hy * .9)); c = b * (.82 + .3 * vn(vec2(C * 2., hy * 1.3))); c = mix(c, vec3(.055,.048,.042), smoothstep(.60, .70, st) * .9); c = mix(c, vec3(.05,.042,.036), smoothstep(.70, .80, kn)); c = mix(c, vec3(.16,.13,.10), smoothstep(1.7, .1, hy) * smoothstep(.3, .6, vn(vec2(C * 4., hy * 2.5)))); }
+    else { float w = (vn(vec2(C * 1.1, hy * .55)) - .5) * 2.4 + (vn(vec2(C * 3.4, hy * 1.7)) - .5) * .9, l = C * 4.2 + w, id = floor(l), f = abs(fract(l) - .5) * 2., q = hy * 1.25 + h21(vec2(id, 3.)) * 7. + (vn(vec2(C * 6., hy * 2.)) - .5) * .5, g = abs(fract(q) - .5) * 2., platte = smoothstep(.10, .34, 1. - f) * smoothstep(.04, .16, 1. - g), ton = h21(vec2(id, floor(q)));
+      float grat = smoothstep(.16, .36, 1. - f) * (1. - smoothstep(.36, .62, 1. - f)), fein = vn(vec2(C * 34., hy * 7.));
+      c = b * (.70 + .62 * ton); c *= 1. + (fein - .5) * .55 * nah; c *= mix(1., .86 + .34 * vn(vec2(C * 9., hy * 11.)), nah); c = mix(c, c * 1.5 + .012, grat * .55); c = mix(b * vec3(.20,.17,.15), c, mix(.55 + .45 * platte, platte, nah));
+      c = mix(c, vec3(.20,.225,.16) * (.7 + .6 * fein), smoothstep(.66, .80, vn(vec2(C * 2.2 + 30., hy * 1.5))) * .6 * platte); }
+    float mo = smoothstep(2.6, .2, hy) * smoothstep(.34, .66, vn(vec2(C * 1.3 + 60., hy * .7)) + .22 * vn(vec2(C * 9., hy * 6.))); c = mix(c, vec3(.075,.125,.035) * (.6 + .9 * vn(vec2(C * 26., hy * 21.))), mo * .85);
+    diffuseColor = vec4(c, 1.); }`;

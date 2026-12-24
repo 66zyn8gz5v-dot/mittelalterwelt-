@@ -8,7 +8,7 @@ function plan({ x, z, yaw, su, sv, r, ...P }) {
   return { ...P, MG, su, sv, r, teil, imTeich, welt: (u, v) => [x + u * c + v * s, z - u * s + v * c], lokal: (X, Z) => { const dx = X - x, dz = Z - z; return [dx * c - dz * s, dx * s + dz * c]; } };
 }
 // Teilflaechen: Mittellinie a -> b mit halber Breite w, art fuer das Aussehen, form fuer abgeschraegte Ecken, neben fuer Abkuerzungen
-export const MUEHLE = [6.5, 17.2], HAUS = { u: 8, v: 0, hu: 3, hv: 2.9 }; // rote Holzmuehle neben Bahn 1, Huette auf der Bahn
+export const MUEHLE = [6.5, 12.6], HAUS = { u: 8, v: 0 }; // kleine rote Muehle neben Bahn 1, Haeuschen auf der Bahn
 export const B1 = plan({ id: 'wald1', name: 'Bahn 1', par: 8, saat: 404, tipp: 'Durch die Mühle geht es schneller. Und schau dir die schmale Holzgasse links an.', x: 31, z: 72, yaw: -Math.atan2(12, 26), su: 21, sv: 12, r: 12.5,
   TEICH: { u: -7.4, v: -3.5, ru: 4.3, rv: 1.75, y: -0.12 }, LOCH: [14.6, -7.6, H2],
   LINIE: [[-18.4, 7], [-12.6, 7], [-9, 5.1], [-5.4, 7], [4, 7], [15, 7], [15, 3.5], [15, 0], [11, 0], [8, 0], [5, 0], [-2, 0], [-14, 0], [-14, -3.5], [-14, -7], [-6, -7], [1, -7], [4.5, -7], [7, -7], [14.6, -7.6]],
@@ -20,7 +20,7 @@ export const B1 = plan({ id: 'wald1', name: 'Bahn 1', par: 8, saat: 404, tipp: '
   { a: [15, 5.6, H], b: [15, 3.5, 0.85], w: 1.4 }, { a: [15, 3.5, 0.85], b: [15, 1.4, H], w: 1.4 },
   { a: [16.4, 0, H], b: [13.6, 0, H], w: 1.4, form: [[13.6, -1.4], [15, -1.4], [16.4, 0], [16.4, 1.4], [13.6, 1.4]] },
   { a: [13.6, 0, H], b: [11, 0, H], w: 1.4 },
-  { a: [11, 0, H], b: [5, 0, H], w: 2.9, art: 'diele' },
+  { a: [11, 0, H], b: [5, 0, H], w: 2.5, form: [[11, -1.4], [9.9, -2.5], [6.1, -2.5], [5, -1.4], [5, 1.4], [6.1, 2.5], [9.9, 2.5], [11, 1.4]] },
   { a: [5, 0, H], b: [-12.6, 0, H], w: 1.4 },
   { a: [-12.6, 0, H], b: [-15.4, 0, H], w: 1.4, form: [[-12.6, -1.4], [-15.4, -1.4], [-15.4, 0], [-14, 1.4], [-12.6, 1.4]] },
   { a: [-14, -1.4, H], b: [-14, -5.6, H], w: 1.4 },
