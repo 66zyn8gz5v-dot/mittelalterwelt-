@@ -4,7 +4,9 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 
 **Starten:** Der Ordner braucht einen kleinen Webserver, zum Beispiel `python3 -m http.server`, dann `http://localhost:8000` öffnen. Es gibt keinen Bauschritt.
 
-**Steuerung:** W A S D rollen, Leertaste hüpfen, Umschalt schneller, Maus ziehen umschauen, Mausrad zoomen. Am Handy links ziehen zum Rollen, rechts ziehen zum Umschauen.
+**Golf:** Maus ziehen oder A und D zum Zielen, Leertaste oder Schlagknopf halten und loslassen zum Schlagen, R setzt zurück (ein Strafschlag).
+
+**Freies Rollen:** W A S D rollen, Leertaste hüpfen, Umschalt schneller, Maus ziehen umschauen, Mausrad zoomen. Am Handy links ziehen zum Rollen, rechts ziehen zum Umschauen.
 
 | Datei | Inhalt |
 |---|---|

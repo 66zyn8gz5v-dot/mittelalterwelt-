@@ -129,6 +129,8 @@ export function sound(welt) { // welt() liefert die gerade gespielte Karte
   return {
     toggle() { on = !on; out.gain.setTargetAtTime(on ? 0.7 : 0, A.currentTime, 0.05); return on; },
     bump(v) { const t = A.currentTime, k = Math.min(0.5, v * 0.05); beep(420, 130, t, 0.11, k, 'triangle'); beep(1500, 700, t, 0.03, k * 0.4, 'square'); },
+    schlag(k) { const t = A.currentTime; beep(900, 260, t, 0.07, 0.16 + k * 0.25, 'triangle'); beep(2600, 900, t, 0.025, 0.08 + k * 0.1, 'square'); },
+    loch() { const t = A.currentTime; beep(300, 180, t, 0.12, 0.2, 'triangle'); [523, 659, 784, 1047].forEach((f, i) => beep(f, f * 0.995, t + 0.25 + i * 0.13, 0.4, 0.12, 'triangle')); },
     splash() { const t = A.currentTime; for (let i = 0; i < 6; i++) beep(300 + Math.random() * 500, 900 + Math.random() * 500, t + i * 0.04, 0.09, 0.07); },
     update(ball, speed, ground, night, t) { const { K, feuer, folgt } = welt();
       const T = A.currentTime, set = (p, v) => p.setTargetAtTime(v, T, 0.15); set(wind, 0.07 + 0.035 * Math.sin(t * 0.4) + Math.min(0.12, Math.max(0, ball.y - (folgt ? 280 : 25)) * 0.002)); set(brook, Math.max(0.22 * (1 - smooth(3, 28, K.streamDist(ball.x, ball.z))), 0.2 * (1 - smooth(2, 13, folgt ? 99 : Math.hypot(ball.x + 2.5, ball.y - 32, ball.z + 85))))); set(roll, ground ? Math.min(0.3, speed * 0.028) : 0);

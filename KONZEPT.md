@@ -21,10 +21,16 @@
 - Dorf mit Maibaum, Kutsche, Gärten, Holzstapeln. Hohenschwangau mit Blumenbeeten. Steile Bachstrecken sind Wasserfälle mit Becken (`FAELLE`).
 - Kleinteile werden in der Ferne ausgeblendet (`sicht` in `bauten.js`). Nach jeder Änderung auch mit echten Tasten und Bildausgabe testen, nicht nur die Physik.
 
+## Golf (`src/golf.js`, `src/alpen/bahnen.js`)
+- Zielen mit der Kamera, Kraft pendelt beim Halten, Loslassen schlägt. Zurücksetzen und Aus kosten einen Strafschlag. Ruht der Ball neben der Bahn, ist er im Aus. Bestwerte liegen im Browser.
+- Vier Bahnen: Der Königsweg (Hof, Rampe, Säulenhalle, Par 6), Durch die Pöllat (Holzrutsche, Strömung, Rinne, Grün auf Stelzen, Par 4), Die Wendelrampe (Sängersaal bis Thronsaal, Par 4), Der Rittergang (Par 3).
+- Schlossbahnen erscheinen nur, während man sie spielt (Feld `bahn` an Böden und Hindernissen, `K.spiel.bahn`). Die Bachbahn steht immer; unter ihr wachsen weder Gras noch Bäume.
+- `mulde` hält den Ball in Kurven in der Mitte. Ohne sie bremst ihn die Turmwand fast aus.
+- Neue Bahn: Punkte in `bahnenBauen` eintragen, dann mit echter Physik durchspielen. Rinnen im Gelände brauchen überall Luft zum Boden und dürfen nie steigen.
+
 ## Nächste Schichten (Neuschwanstein)
-1. Aussehen und Details verbessern, Leistung messen, Golfschlag (zielen, Kraft, Zurücksetzen, Einlochen).
-2. Erste lange Bahnen im Schloss und eine mit Bach.
-3. Alles durchspielen, Fehler beheben, Morgenübersicht.
+1. Alles durchspielen, Fehler beheben, Leistung, Morgenübersicht.
+2. Weitere Bahnen (Auffahrt, Hohenschwangau, Alpsee), bewegliche Hindernisse, mehrere Spieler.
 
 ## Alte Waldkarte
 - Wald, Bach, Dorf, Windmühle, Lager, Steinkreis, Ruine, Baumwipfelpfad und Burg mit Gängen, Thronsaal, Wehrgang und Bergfried.

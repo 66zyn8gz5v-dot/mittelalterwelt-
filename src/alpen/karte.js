@@ -45,7 +45,7 @@ function burgberg(x, z, h) {
 const gelaende = (x, z) => burgberg(x, z, grund(x, z));
 
 // ---- Linien im Raster: Wege, Baeche, Ufer ----
-const Z = 24, raster = [new Map(), new Map(), new Map()], key = (i, j) => (i + 4000) * 8000 + j + 4000;
+const Z = 24, raster = [new Map(), new Map(), new Map(), new Map()], key = (i, j) => (i + 4000) * 8000 + j + 4000;
 function rein(k, s, r) { const m = raster[k]; for (let i = Math.floor((Math.min(s.ax, s.bx) - r) / Z); i <= Math.floor((Math.max(s.ax, s.bx) + r) / Z); i++) for (let j = Math.floor((Math.min(s.az, s.bz) - r) / Z); j <= Math.floor((Math.max(s.az, s.bz) + r) / Z); j++) { const q = key(i, j), l = m.get(q); l ? l.push(s) : m.set(q, [s]); } }
 const nahe = (k, x, z) => raster[k].get(key(Math.floor(x / Z), Math.floor(z / Z)));
 const LEER = [];
@@ -69,7 +69,7 @@ export const BAECHE = D.BAECHE.map(w => {
   let y = 1e9; const h = p.map(q => (y = Math.min(y - 0.012, gelaende(q[0], q[1]) - 0.7))), N = 6;
   for (let g = 0; g + N < h.length; g += N) { const e = h[g + N - 1]; if (h[g] - e > 2.2) for (let i = 0; i < N; i++) h[g + i] = e + (N - 1 - i) * 0.012; if (g && h[g - 1] - h[g] > 2.5) FAELLE.push([p[g][0], h[g], p[g][1], h[g - 1] - h[g], w[0] > 2 ? 3.4 : 1.7]); }
   const b = w[0] > 2 ? 3.4 : 1.7, bach = { b, p, h };
-  for (let i = 1; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), f = (h[i - 1] - h[i]) / L; rein(1, { ax: p[i - 1][0], az: p[i - 1][1], bx: p[i][0], bz: p[i][1], ha: h[i - 1], hb: h[i], b, L, f }, b + 34); }
+  for (let i = 1; i < p.length; i++) { const L = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), f = (h[i - 1] - h[i]) / L; rein(1, { ax: p[i - 1][0], az: p[i - 1][1], bx: p[i][0], bz: p[i][1], ha: h[i - 1], hb: h[i], b, L, f, bach, i }, b + 34); }
   return bach;
 });
 export const SEEN = D.SEEN.map(s => { const p = []; for (let i = 1; i < s.length; i += 2) p.push([s[i] * M, s[i + 1] * M]); return { y: (s[0] - NN) * M, p, nah: p.some(q => Math.max(Math.abs(q[0]), Math.abs(q[1])) < nah.R) }; });
@@ -77,6 +77,12 @@ for (const s of SEEN) if (s.nah) s.p.forEach((a, i) => { const b = s.p[(i + 1) %
 const drin = (p, x, z) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 let T = 0; const ab = (s, x, z) => { const dx = s.bx - s.ax, dz = s.bz - s.az; T = clamp(((x - s.ax) * dx + (z - s.az) * dz) / (dx * dx + dz * dz || 1)); return Math.hypot(x - s.ax - dx * T, z - s.az - dz * T); };
 export function wegAbstand(x, z) { let d = 99; for (const s of nahe(0, x, z) || LEER) d = Math.min(d, ab(s, x, z) - s.b); return d; }
+// unter Golfbahnen waechst kein hohes Gras
+export const ohneGras = (s, w) => rein(3, { ...s, w }, w + 3);
+// Stroemung auf einem Stueck Bach festlegen
+export const tempo = (bach, i, j, v) => { for (const l of raster[1].values()) for (const s of l) if (s.bach === bach && s.i >= i && s.i <= j) s.v = v; };
+// gerade gespielte Golfbahn: deren Boeden und Banden gelten nur dann
+export const spiel = { bahn: null };
 export function bachAbstand(x, z) { let d = 99; for (const s of nahe(1, x, z) || LEER) d = Math.min(d, ab(s, x, z) - s.b); return d; }
 function ufer(x, z) { let d = 1e9, see = null; for (const s of nahe(2, x, z) || LEER) { const e = ab(s, x, z); if (e < d) { d = e; see = s.see; } } if (see) return [drin(see.p, x, z) ? -d : d, see]; if (art(x, z) === 4) { for (const s of SEEN) if (s.nah && drin(s.p, x, z)) return [-60, s]; } return null; }
 export const seeAbstand = (x, z) => ufer(x, z)?.[0] ?? 99;
@@ -114,6 +120,7 @@ function knoten(x, z, k, H, A) {
   if (Math.abs(x - BURG.x) < 230 && Math.abs(z - BURG.z) < 200) { const [u, v] = zuUV(x, z); way = Math.max(way, 1 - smooth(-3, -1, kasten(u, v, -72, -9, 12, 4))); if (kasten(u, v, 7, -9, 71, 21) < -1) g = 0; }
   if (Math.hypot((x - HOHEN.x) / 1.35, z - HOHEN.z) < 45) g = 0;
   g *= (1 - way) * smooth(0.2, 1.4, info.bach) * smooth(1, 4, info.see); if (a === 2) g *= 0.3;
+  for (const s of nahe(3, x, z) || LEER) if (ab(s, x, z) < s.w + 0.7) g = 0;
   k *= 4; A[k] = g * 255; A[k + 1] = way * 255; A[k + 2] = wiese * 150; A[k + 3] = 255; return h;
 }
 export function fensterBauen(x, z, ms) { // ms = 0: sofort fertig; liefert true, sobald ein neues Fenster gilt
@@ -144,7 +151,7 @@ export function addDeck(d) { DECKS.push(d); const xs = d.r ? [d.x - d.r, d.x + d
   for (let i = Math.floor(xs[0] / 8); i <= Math.floor(xs[1] / 8); i++) for (let j = Math.floor(zs[0] / 8); j <= Math.floor(zs[1] / 8); j++) { const k = key(i, j), l = decks.get(k); l ? l.push(d) : decks.set(k, [d]); } return d; }
 export function groundAt(x, z, y) {
   let h = height(x, z); const l = decks.get(key(Math.floor(x / 8), Math.floor(z / 8))); if (!l) return h;
-  for (const d of l) { let dy;
+  for (const d of l) { if (d.bahn && d.bahn !== spiel.bahn) continue; let dy;
     if (d.r) { const e = Math.hypot(x - d.x, z - d.z); if (e > d.r || e < (d.r0 || 0)) continue; dy = d.y; }
     else { const dx = d.b[0] - d.a[0], dz = d.b[1] - d.a[1], L = dx * dx + dz * dz, t = ((x - d.a[0]) * dx + (z - d.a[1]) * dz) / L; if (t < 0 || t > 1 || Math.abs((x - d.a[0]) * dz - (z - d.a[1]) * dx) > d.w * Math.sqrt(L)) continue; dy = lerp(d.a[2], d.b[2], t) + (d.bogen || 0) * 4 * t * (1 - t); }
     if (y > dy - 0.35 && dy > h) h = dy; }
@@ -156,7 +163,7 @@ const strom = { y: 0, vx: 0, vz: 0 };
 export function wasser(x, z, y) {
   for (const r of RINNEN) { const d = ab(r, x, z); if (d < r.b && Math.abs(y - lerp(r.ha, r.hb, T)) < 1.2) { strom.y = lerp(r.ha, r.hb, T); strom.vx = (r.bx - r.ax) / r.L * r.v; strom.vz = (r.bz - r.az) / r.L * r.v; return strom; } }
   let best = 0, q = null, t = 0; for (const s of nahe(1, x, z) || LEER) { const d = ab(s, x, z) - s.b; if (d < best) { best = d; q = s; t = T; } }
-  if (q) { const v = clamp(1.1 + Math.sqrt(Math.max(0, q.f)) * 9, 1.1, 7), mitte = Math.min(1, -best / q.b * 2); strom.y = lerp(q.ha, q.hb, t); const dx = (q.bx - q.ax) / q.L, dz = (q.bz - q.az) / q.L, px = q.ax + (q.bx - q.ax) * t - x, pz = q.az + (q.bz - q.az) * t - z; strom.vx = dx * v * (0.4 + 0.6 * mitte) + px * 0.25; strom.vz = dz * v * (0.4 + 0.6 * mitte) + pz * 0.25; return strom; }
+  if (q) { const v = q.v || clamp((q.b > 3 ? 2.2 : 1.1) + Math.sqrt(Math.max(0, q.f)) * 9, 1.1, 7), mitte = Math.min(1, -best / q.b * 2); strom.y = lerp(q.ha, q.hb, t); const dx = (q.bx - q.ax) / q.L, dz = (q.bz - q.az) / q.L, px = q.ax + (q.bx - q.ax) * t - x, pz = q.az + (q.bz - q.az) * t - z; strom.vx = dx * v * (0.4 + 0.6 * mitte) + px * 0.25; strom.vz = dz * v * (0.4 + 0.6 * mitte) + pz * 0.25; return strom; }
   if (art(x, z) === 4 || nahe(2, x, z)) { const u = ufer(x, z); if (u && u[0] < 0) { strom.y = u[1].y; strom.vx = 0.1; strom.vz = 0.05; return strom; } }
   return null;
 }

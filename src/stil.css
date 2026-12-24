@@ -9,26 +9,47 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 button{font:600 18px/1 Grenze,Georgia,serif;color:var(--pergament);background:#16351fe0;border:0;border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;touch-action:manipulation}
 button:hover{background:#24502f}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-#start{position:fixed;left:0;right:0;bottom:0;padding:90px 24px max(28px,4vh);background:linear-gradient(#16351f00,#16351fd9 45%,#16351f)}
-#start>*{max-width:620px;margin-inline:auto}
+#start{position:fixed;left:0;right:0;bottom:0;padding-block:90px max(28px,4vh);background:linear-gradient(#16351f00,#16351fd9 45%,#16351f)}
+#start{padding-inline:max(24px,calc(50% - 310px))}
 h1{font:600 clamp(46px,9vw,84px)/1 "Grenze Gotisch",Georgia,serif;margin-block:0 10px;text-wrap:balance}
 p{margin-block:0 16px;text-wrap:pretty}
-#b-los{display:block;font-size:23px;min-height:56px;padding-inline:30px;background:var(--siegel);margin-inline:auto}
-@media(min-width:668px){#b-los{margin-left:calc(50% - 310px)}}
+#b-los{display:block;font-size:23px;min-height:56px;padding-inline:30px;background:var(--siegel)}
 #b-los:hover{background:#d94a37}
 #b-los:disabled{background:#5a6b4d;cursor:default}
 #hilfe{margin-top:16px;margin-bottom:0;font-size:17px;opacity:.88}
 #leiste{position:fixed;top:14px;left:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap}
-#orte{position:fixed;top:68px;left:14px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:#102817ee}
-#orte button{text-align:left;padding:0 12px;background:#24502f;font-size:17px}
-#orte button:hover{background:#35703f}
+#orte,#bahnen{position:fixed;top:68px;left:14px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:#102817ee}
+#orte button,#bahnen button{text-align:left;padding:0 12px;background:#24502f;font-size:17px}
+#orte button:hover,#bahnen button:hover{background:#35703f}
 #ortsname{position:fixed;top:21%;left:16px;right:16px;text-align:center;font:600 clamp(34px,6vw,56px)/1.05 "Grenze Gotisch",Georgia,serif;text-shadow:0 2px 14px #0a1d10cc;opacity:0;transition:opacity .7s;pointer-events:none}
 #ortsname.da{opacity:1}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;background:#16351f66;border:2px solid #f7ebcb88;pointer-events:none}
 #stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--pergament)}
 #b-sprung{position:fixed;right:20px;bottom:28px;width:92px;height:92px;padding:0;border-radius:50%}
 @media(prefers-reduced-motion:reduce){#ortsname{transition:none}}
-#b-alt{display:block;margin:10px auto 0}
-@media(min-width:668px){#b-alt{margin-left:calc(50% - 310px)}}
+#b-frei,#b-alt{display:inline-block;margin:10px 8px 0 0}
+#start{text-align:left}
 #quellen{margin-top:10px;margin-bottom:0;font-size:13px;opacity:.7}
 #orte .karte{grid-column:1/-1;background:#5a3a22}
+
+#bahnen{grid-template-columns:1fr}
+#bahnen button{display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:58px}
+#bahnen small{font:400 16px/1 Grenze,Georgia,serif;opacity:.85}
+#golf{position:fixed;left:14px;right:14px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#golf button{pointer-events:auto}
+#g-tafel{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;padding:7px 16px;border-radius:10px;background:#102817d9;font-variant-numeric:tabular-nums}
+#g-tipp{margin:0;text-align:center;text-shadow:0 1px 6px #0a1d10}
+#g-tipp:empty{display:none}
+#g-knoepfe{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:640px}
+#g-knoepfe button{padding-inline:12px}
+#b-schlag{position:relative;overflow:hidden;flex:1;max-width:320px;min-height:64px;font-size:21px;background:var(--siegel);touch-action:none}
+#b-schlag:hover{background:#d94a37}
+#b-schlag:disabled{background:#3c4a38;cursor:default}
+#b-schlag span{position:relative;z-index:1;text-shadow:0 1px 3px #0008}
+#g-kraft{position:absolute;left:0;top:0;bottom:0;width:0;background:#e2a21c}
+#g-ende{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 28px));padding:22px 24px;border-radius:16px;background:#102817f2;text-align:center}
+#g-ende h2{font:600 46px/1.05 "Grenze Gotisch",Georgia,serif;margin:0 0 8px}
+#g-ende button{display:block;width:100%;margin-top:8px;min-height:50px}
+#g-weiter{background:var(--siegel)!important}
+#golf:has(+#g-ende:not([hidden])){visibility:hidden}
+@media(max-height:520px){#g-tipp{display:none}#g-tafel{position:fixed;right:14px;top:66px}#b-schlag{min-height:52px}#g-ende{padding:12px 20px}#g-ende h2{font-size:34px}#g-ende p{margin-bottom:6px}#g-ende button{min-height:44px;margin-top:6px}}

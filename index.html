@@ -12,17 +12,29 @@
 <canvas id="bild" aria-label="3D-Ansicht der Spielwelt"></canvas>
 <div id="ortsname" aria-live="polite"></div>
 <nav id="leiste" hidden>
+  <button id="b-golf" aria-expanded="false" aria-controls="bahnen">Golfbahnen</button>
   <button id="b-orte" aria-expanded="false" aria-controls="orte">Orte</button>
   <button id="b-zeit">Tageszeit: <span id="zeit">Morgen</span></button>
   <button id="b-ton" aria-pressed="true">Ton an</button>
 </nav>
 <div id="orte" hidden></div>
+<div id="bahnen" hidden></div>
+<section id="golf" aria-label="Golf" hidden>
+  <div id="g-tafel"><b id="g-name"></b><span id="g-stand" aria-live="polite"></span></div>
+  <p id="g-tipp"></p>
+  <div id="g-knoepfe"><button id="g-zurueck">Zurücksetzen</button><button id="b-schlag" disabled><span>Schlag halten</span><i id="g-kraft"></i></button><button id="g-raus">Frei rollen</button></div>
+</section>
+<section id="g-ende" role="dialog" aria-labelledby="g-titel" hidden>
+  <h2 id="g-titel"></h2><p id="g-text"></p>
+  <button id="g-weiter">Nächste Bahn</button><button id="g-nochmal">Nochmal</button><button id="g-frei">Frei rollen</button>
+</section>
 <div id="stick" hidden><i></i></div>
 <button id="b-sprung" hidden>Hüpfen</button>
 <main id="start">
   <h1>Mittelalterwelt</h1>
   <p>Du bist ein Golfball rund um Schloss Neuschwanstein: Höfe und Säle, Bergwald, Pöllatschlucht und Alpsee, nach echten Karten nachgebaut.</p>
   <button id="b-los" disabled>Karte lädt …</button>
+  <button id="b-frei" disabled>Frei herumrollen</button>
   <button id="b-alt" disabled>Alter Wald</button>
   <p id="hilfe"></p>
   <p id="quellen">Kartendaten © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps. Höhendaten: Terrain Tiles (Mapzen, EU-DEM, SRTM). Bodenarten: ESA WorldCover.</p>

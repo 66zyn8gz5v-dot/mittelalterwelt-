@@ -177,6 +177,7 @@ function beete() { for (const [u, v, a, b] of [[24, 9.5, 6, 2.4], [24, -4, 6, 2.
     for (let i = 0; i < a * b * 5; i++) { const x = u + (R() - 0.5) * 1.7 * a, z = v + (R() - 0.5) * 1.7 * b, h = 0.5 + R() * 0.5; B.cyl('#4f8f3f', [x * M, h / 2, z * M], 0.05, h, [0, 0, 0], { n: 4 }).ball(['#e8506a', '#f2c23a', '#f6f1e6', '#7d6bd0', '#d8402d'][Math.floor((x - u + a) * 1.2) % 5], [x * M, h, z * M], [0.22, 0.16, 0.22], [0, 0, 0], 1); } } }
 // ================= Dorf: echte Haeuser mit ihren Grundflaechen =================
 const orte = new Map(); const ok = (x, z) => Math.floor(x / 10) * 100003 + Math.floor(z / 10);
+export const belege = (x, z) => orte.set(ok(x, z), 1);
 export const belegt = (x, z) => { if (orte.has(ok(x, z))) return true; const [u, v] = K.zuUV(x, z); if (Math.max(Math.abs(u - 7) - 71, Math.abs(v + 9) - 21) < 5 || Math.abs(u + 70) < 9 && Math.abs(v + 9) < 8) return true; return Math.hypot((x - K.HOHEN.x) / 1.35, z - K.HOHEN.z) < 50; };
 function dorf() {
   const putz = ['#f3ead8', '#efe0c0', '#f6f1e6', '#e9d3a4', '#efd9c4'], dach = ['#a34d36', '#8f4632', '#b05a3c', '#7d5140'], holz = ['#7a4e2d', '#6a4227', '#8a5a34'];
