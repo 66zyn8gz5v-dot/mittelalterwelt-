@@ -1,17 +1,26 @@
 // Bahnen aus einer Wegbeschreibung: Schritte wie "gerade", "links", "Raum" werden zu Teilflaechen, Linie und Banden
 import { plan } from './minigolfplan.js';
-const D = [[1, 0], [0, 1], [-1, 0], [0, -1]];
-// schritte: ['g', Laenge, Hoehenaenderung, {glatt}] gerade, ['raum', Laenge, halbe Breite], ['l'] / ['r'] Ecke, ['luft', Laenge, Hoehenaenderung] Sprung, ['loch', zurueck, seitlich]
+// Jeder Schritt darf Hindernisse tragen: {d: [[Name, Stelle 0..1, seitlich, {Angaben}], ...]}
+// schritte: ['bl' / 'br', Winkel, Innenradius] Bogen, ['g', Laenge, Hoehenaenderung, {glatt}] gerade, ['raum', Laenge, halbe Breite], ['l'] / ['r'] Ecke, ['luft', Laenge, Hoehenaenderung, {steg}] Kluft mit oder ohne Bruecke, ['loch', zurueck, seitlich]
 export function weg({ start: [u, v, dir, y], w = 1.4, schritte, neben = [], luecken = [], ...rest }) {
-  const TEILE = [], LINIE = [[u + D[dir][0] * 1.1, v + D[dir][1] * 1.1]], LUECKEN = [...luecken]; let LOCH, d = D[dir]; const erst = dir, vor = L => { u += d[0] * L; v += d[1] * L; }, P = (l, q) => [u + d[0] * l - d[1] * q, v + d[1] * l + d[0] * q];
-  for (const [art, a, b = 0, opt] of schritte) {
+  let wi = dir * Math.PI / 2; const DINGE = [], MARKEN = {}, KLUEFTE = [], TEILE = [], LINIE = [[u + Math.cos(wi) * 1.1, v + Math.sin(wi) * 1.1]], LUECKEN = [...luecken]; let LOCH, d = [Math.cos(wi), Math.sin(wi)]; const erst = dir, vor = L => { u += d[0] * L; v += d[1] * L; }, P = (l, q) => [u + d[0] * l - d[1] * q, v + d[1] * l + d[0] * q];
+  const ding = (l, L, y0, y1) => { for (const [n, t = 0.5, s = 0, o = {}] of l || []) { const e = { n, u: u + d[0] * L * t - d[1] * s, v: v + d[1] * L * t + d[0] * s, y: y0 + (y1 - y0) * t, w: -wi, o }; if (n === 'marke') MARKEN[o] = [e.u, e.v, e.y]; else DINGE.push(e); } };
+  for (const [art, a, b = 0, opt = {}] of schritte) {
+    ding(opt.d, art === 'bl' || art === 'br' || art === 'l' || art === 'r' ? 2 * w : a, y, art === 'raum' ? y : y + b);
     if (art === 'g') { const A = [u, v, y]; vor(a); y = +(y + b).toFixed(4); TEILE.push({ a: A, b: [u, v, y], w, ...opt }); LINIE.push([u, v]); }
     else if (art === 'raum') { const c = Math.min(1.2, b - w + 0.01), A = [u, v, y], form = [P(0, -w), P(c, -b), P(a - c, -b), P(a, -w), P(a, w), P(a - c, b), P(c, b), P(0, w)]; LINIE.push(P(a / 2, 0)); vor(a); TEILE.push({ a: A, b: [u, v, y], w: b, form }); LINIE.push([u, v]); }
-    else if (art === 'l' || art === 'r') { const n = D[dir = (dir + (art === 'l' ? 1 : 3)) % 4], m = [u + d[0] * w, v + d[1] * w], E = (i, j) => [m[0] + (d[0] * i + n[0] * j) * w, m[1] + (d[1] * i + n[1] * j) * w]; TEILE.push({ a: [u, v, y], b: [u + d[0] * 2 * w, v + d[1] * 2 * w, y], w, form: [E(-1, 1), E(-1, -1), E(0, -1), E(1, 0), E(1, 1)] }); LINIE.push(m); u = m[0] + n[0] * w; v = m[1] + n[1] * w; d = n; }
-    else if (art === 'luft') { LUECKEN.push([u, v, w + 0.01]); vor(a); LUECKEN.push([u, v, w + 0.01]); y = +(y + b).toFixed(4); LINIE.push([u, v]); }
+    else if (art === 'bl' || art === 'br') { const s = art === 'bl' ? 1 : -1, n = Math.max(1, Math.round(a / 18)), f = a / n * Math.PI / 180, ri = b || 1.2; for (let i = 0; i < n; i++) { const c = P(0, s * (ri + w)), q = P(0, s * w), p = P(0, -s * w), w2 = wi + s * f, dr = (x, z) => { const X = x - c[0], Z = z - c[1], C = Math.cos(s * f), S = Math.sin(s * f); return [c[0] + X * C - Z * S, c[1] + X * S + Z * C]; }, m = dr(u, v); TEILE.push({ a: [u, v, y], b: [...m, y], w, ueber: w * Math.sin(f / 2) + 0.02, form: s > 0 ? [q, p, dr(...p), dr(...q)] : [p, q, dr(...q), dr(...p)] }); LINIE.push(m); [u, v] = m; wi = w2; d = [Math.cos(wi), Math.sin(wi)]; } }
+    else if (art === 'l' || art === 'r') { wi += (art === 'l' ? 1 : -1) * Math.PI / 2; const n = [Math.cos(wi), Math.sin(wi)], m = [u + d[0] * w, v + d[1] * w], E = (i, j) => [m[0] + (d[0] * i + n[0] * j) * w, m[1] + (d[1] * i + n[1] * j) * w]; TEILE.push({ a: [u, v, y], b: [u + d[0] * 2 * w, v + d[1] * 2 * w, y], w, form: [E(-1, 1), E(-1, -1), E(0, -1), E(1, 0), E(1, 1)] }); LINIE.push(m); u = m[0] + n[0] * w; v = m[1] + n[1] * w; d = n; }
+    else if (art === 'luft') { const A = [u, v, y]; KLUEFTE.push({ u: u + d[0] * a / 2, v: v + d[1] * a / 2, wi, l: a }); LUECKEN.push([u, v, w + 0.01]); vor(a); DINGE.push({ n: 'kluft', u: A[0], v: A[1], y: 0, w: -wi, o: { l: a, y0: A[2], y1: y + b } }); if (opt.steg) TEILE.push({ a: A, b: [u, v, y + b], w: opt.steg, neben: 1, art: 'bohle' }); LUECKEN.push([u, v, w + 0.01]); y = +(y + b).toFixed(4); LINIE.push([u, v]); }
     else if (art === 'loch') { const q = P(-a, b); LOCH = [q[0], q[1], y]; LINIE.pop(); LINIE.pop(); LINIE.push(q); }
   }
-  return plan({ ...rest, dir: erst, LINIE, LOCH, LUECKEN, TEILE: [...TEILE, ...neben.map(t => ({ neben: 1, art: 'bohle', ...t }))] });
+  return plan({ ...rest, dir: erst, DINGE, MARKEN, KLUEFTE, LINIE, LOCH, LUECKEN, TEILE: [...TEILE, ...neben.map(t => ({ neben: 1, art: 'bohle', ...t }))] });
+}
+// Kurzform: nur Mitte, Drehung und Schritte angeben, der Grundriss wird selbst zentriert und vermessen
+export function bahn({ mitte: [x, z], yaw = 0, y = 0.3, dir = 0, schritte, nr, ...r }) {
+  const f = (u, v) => weg({ nr, name: 'Bahn ' + nr, x, z, yaw, su: 1, sv: 1, r: 1, ...r, schritte, start: [u, v, dir, y] }), P = f(0, 0), B = [99, 99, -99, -99];
+  for (const t of P.TEILE) for (const [u, v] of t.form || [t.a, t.b]) { const w = t.form ? 0 : t.w; B[0] = Math.min(B[0], u - w); B[1] = Math.min(B[1], v - w); B[2] = Math.max(B[2], u + w); B[3] = Math.max(B[3], v + w); }
+  const Q = f(-(B[0] + B[2]) / 2, -(B[1] + B[3]) / 2); Q.su = (B[2] - B[0]) / 2 + 1.5; Q.sv = (B[3] - B[1]) / 2 + 1.5; Q.r = Math.max(10, Math.min(15, Math.hypot(Q.su, Q.sv) * 0.62)); return Q;
 }
 // Aussenkanten aller Teilflaechen als zusammenhaengende Zuege; Innenseite liegt links der Laufrichtung
 export function umriss({ TEILE, LUECKEN = [] }) {

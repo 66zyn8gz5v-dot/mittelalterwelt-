@@ -20,7 +20,13 @@ Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute
 - **Höhle**: Tropfsteine, leuchtende Kristalle, See, altes Bergwerk. Bahn 1 (Par 7): Kristalle, Stampfer, fahrende Loren, Stollen; Abkürzung mit der Lore. Bahn 2 (Par 5): durch das Drachengerippe, Goldhaufen, Brücke über die Kluft.
 - Bahnverläufe stehen als kurze Wegbeschreibung in `src/weltenplan.js`; Banden und Stufen entstehen daraus von selbst.
 
-Tiere sind auf Wunsch entfernt, der Waldboden ist überwiegend Rasen. Nächste Schritte: je eine dritte Bahn für Eisberg und Höhle, Texturen weiter verfeinern.
+- Eisberg und Höhle haben jetzt je vier Bahnen, der Wald fünf.
+- **Pirateninsel** (4 Bahnen): Palmen, Totenkopffelsen, Schiff; Abkürzungen mit der Kanone.
+- **Wolkenreich** (4): schwebende Inseln mit Marmorbahnen, Tempel, Ballons, Regenbogen.
+- **Spukmoor** (4): nebliger Friedhof, Spukhaus, Sensenpendel, Särge; ein Gespenst trägt den Ball.
+- **Vulkan** (3): Basaltbahnen über dem Lavasee, Zwergenschmiede, Geysir als Abkürzung. Feuer ist nicht der Favorit, deshalb bleibt es bei einer Welt.
+
+Tiere sind auf Wunsch entfernt, der Waldboden ist überwiegend Rasen.
 
 Der Rest dieses Dokuments beschreibt die ältere Planung.
 

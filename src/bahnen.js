@@ -17,7 +17,7 @@ function hohlstamm(L, ra, ri, saat = 1) {
   const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.userData.ton = true; return g;
 }
 // Natur rund um eine Bahn: Felsen, Blumen, Pilze, Buesche, Stubben; alles neben der Spielflaeche
-function wildnis(W, PL, { felsen = 13, blumen = 11, buesche = 9 }) {
+export function wildnis(W, PL, { felsen = 13, blumen = 11, buesche = 9 }) {
   const { R, fels, nest, busch, pilz, boden, HZ, teil, imTeich, rund } = W, orte = [], platz = (rand, enge) => { for (let i = 0; i < 60; i++) { const u = (R() * 2 - 1) * PL.su * 1.08, v = (R() * 2 - 1) * (PL.sv + 1.5); if (teil(u, v, 0.55 + rand) || imTeich(u, v, 0.3 + rand) || Math.hypot(u - PL.LINIE[0][0] + 1, v - PL.LINIE[0][1]) < 3.2 || orte.some(o => Math.hypot(u - o[0], v - o[1]) < enge + o[2])) continue; orte.push([u, v, enge]); return [u, v]; } return null; };
   for (let i = 0; i < felsen; i++) { const s = i < 3 ? 1.1 + R() * 0.7 : 0.4 + R() * 0.5, p = platz(s, s); if (!p) continue; fels(p[0], p[1], s, 0.8 + R() * 0.25); if (s > 0.6) { const a = R() * 6.28, q = [p[0] + Math.cos(a) * s * 1.2, p[1] + Math.sin(a) * s * 1.2]; if (!teil(q[0], q[1], 1) && !imTeich(q[0], q[1], 0.5)) fels(q[0], q[1], s * 0.5, 0.8); } }
   for (let i = 0; i < blumen; i++) { const p = platz(0.5, 0.6); if (p) nest(p[0], p[1], 6 + Math.floor(R() * 7), 0.6, ['rot', 'rot', 'weiss', 'gelb', 'blau'][i % 5]); }
@@ -25,7 +25,7 @@ function wildnis(W, PL, { felsen = 13, blumen = 11, buesche = 9 }) {
   for (let i = 0; i < 4; i++) { const p = platz(0.4, 0.4); if (p) for (let k = 0; k < 5; k++) { const u = p[0] + (R() - 0.5) * 0.8, v = p[1] + (R() - 0.5) * 0.8; if (!teil(u, v, 0.5)) { W.ort(u, v, boden(u, v)); pilz(0, 0, 0.6 + R() * 0.8, i % 2 ? '#8a5a34' : '#a8392b'); W.ort(); } } }
   for (let i = 0; i < 3; i++) { const p = platz(0.5, 0.5); if (p) { const h = 0.4 + R() * 0.3, y = boden(...p); HZ.add(stumpf(0.34 + R() * 0.12, h, '#5a3d28', i + 9), '#fff', [p[0], y + h / 2 - 0.08, p[1]], [1, 1, 1], [0, R() * 6, 0], 0.06); rund(p[0], p[1], 0.4, y - 0.2, y + h); } }
 }
-const holzstoss = (W, u, v, w) => { const { ort, boden, HZ, B, R, pick } = W; ort(u, v, boden(u, v), w); for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) HZ.add(grobholz(1.7, 0.27, 0.27, pick(['#6b4a32', '#5d3f2a', '#74533a']), r * 7 + i + 2), '#fff', [(R() - 0.5) * 0.12, 0.13 + r * 0.24, (i - (4 - r) / 2) * 0.28], [1, 1, 1], [i, 0, 0], 0.05); B.solidBox(0, 0, 0.9, 0.72, 0, 0.85); ort(); };
+export const holzstoss = (W, u, v, w) => { const { ort, boden, HZ, B, R, pick } = W; ort(u, v, boden(u, v), w); for (let r = 0; r < 3; r++) for (let i = 0; i < 5 - r; i++) HZ.add(grobholz(1.7, 0.27, 0.27, pick(['#6b4a32', '#5d3f2a', '#74533a']), r * 7 + i + 2), '#fff', [(R() - 0.5) * 0.12, 0.13 + r * 0.24, (i - (4 - r) / 2) * 0.28], [1, 1, 1], [i, 0, 0], 0.05); B.solidBox(0, 0, 0.9, 0.72, 0, 0.85); ort(); };
 
 export function bahn2(W) {
   const { B, HZ, mach, abschlag, schild, wickel, laterne, bank, ort, punkt, kasten, balken, pfahl, seil, teilnetz, bewegt, teich, fels, grasrand, block, haeuschen, welt, lokal, R, pick, Y0, MG, boden, g } = W, h = 0.3, HO = 0.42;

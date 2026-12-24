@@ -1,5 +1,5 @@
 // Die Landkarte: Hoehen, Wege, Bach, Lichtungen und Hindernisse. Reine Daten, ohne Grafik.
-import { bedeckt, mulde, teichstand, MUEHLE, welt as mgWelt, B2, B3 } from './minigolfplan.js';
+import { bedeckt, mulde, teichstand, MUEHLE, welt as mgWelt, B2, B3, B4, B5, PLAENE, schubAus } from './minigolfplan.js';
 export const SIZE = 240, HALF = SIZE / 2, RES = 256, MASK = 512, WATER = -0.6;
 
 export function rng(seed) {
@@ -34,7 +34,7 @@ export const LICHTUNGEN = [
   { name: 'Unter der Burg', a: [-10, -48], b: [12, -50], r: 9 },
 ];
 // die kleineren Bahnen liegen eben auf eigenen Lichtungen, Bahn 1 (Waldrand) hat Vorrang
-LICHTUNGEN.push(...[B2, B3].map(P => ({ name: P.name, a: P.welt(-6, 0), b: P.welt(4, 0), r: P.r, eben: 1 })));
+LICHTUNGEN.push(...[B2, B3, B4, B5].map(P => ({ name: P.name, a: P.welt(-6, 0), b: P.welt(4, 0), r: P.r, eben: 1 })));
 
 export const ORTE = {
   start: { name: 'Waldlichtung', x: 0, z: 62, yaw: 0 },
@@ -180,7 +180,7 @@ export function groundAt(x, z, y) {
     else {
       const dx = d.b[0] - d.a[0], dz = d.b[1] - d.a[1], L = dx * dx + dz * dz;
       const t = ((x - d.a[0]) * dx + (z - d.a[1]) * dz) / L;
-      if (t < -0.02 || t > 1.02 || Math.abs((x - d.a[0]) * dz - (z - d.a[1]) * dx) > d.w * Math.sqrt(L)) continue;
+      const e = 0.02 + (d.ueber || 0) / Math.sqrt(L); if (t < -e || t > 1 + e || Math.abs((x - d.a[0]) * dz - (z - d.a[1]) * dx) > d.w * Math.sqrt(L)) continue;
       dy = lerp(d.a[2], d.b[2], clamp(t));
     }
     if (y > dy - 0.35) h = Math.max(h, dy);
@@ -233,6 +233,7 @@ export function hit(c, p, r) {
 // Fliessendes Wasser fuer die Spielphysik: Spiegel und Stroemung oder null
 export const GRENZE = 113, SICHT = 1;
 export const STUBEN = [];
+export const schub = schubAus(PLAENE);
 export const wasser = (x, z) => mulde(x, z) > 0.12 ? { y: teichstand(x, z), vx: 0, vz: 0 } : height(x, z) < WATER ? { y: WATER, vx: 0.9, vz: 0.36 * Math.cos(x * 0.045 + 0.5) * 0.9 } : null;
 export const innen = (x, z, y) => { for (const s of STUBEN) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; if (Math.abs(dx * c - dz * q) < s.hu && Math.abs(dx * q + dz * c) < s.hv && y > s.y - 1 && y < s.y + 2.4) return 0.3; } return 0; };
 export const bachAbstand = streamDist;

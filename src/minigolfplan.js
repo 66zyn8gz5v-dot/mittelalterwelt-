@@ -1,10 +1,11 @@
 // Grundrisse der Waldbahnen. Reine Daten ohne Grafik, weil auch die Landkarte sie braucht (kein Gras unter der Bahn).
 // u laeuft laengs, v quer. y ist die Hoehe ueber dem Boden der Lichtung.
+import { bahn } from './bahnbau.js';
 const H = 0.3, H2 = 1.0;
 export function plan({ x, z, yaw, su, sv, r, ...P }) {
   const MG = { x, z, yaw, y: 0 }, c = Math.cos(yaw), s = Math.sin(yaw), T = P.TEICH, imTeich = (u, v, rand = 0) => !!T && Math.hypot((u - T.u) / (T.ru + rand), (v - T.v) / (T.rv + rand)) < 1;
   // Teilflaeche unter einem Punkt, dazu Hoehe
-  const teil = (u, v, rand = 0) => { let best = null; for (const t of P.TEILE) { const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], L = Math.hypot(dx, dz), l = ((u - t.a[0]) * dx + (v - t.a[1]) * dz) / L, q = Math.abs((u - t.a[0]) * dz - (v - t.a[1]) * dx) / L; if (l < -rand || l > L + rand || q > t.w + rand) continue; const k = Math.min(1, Math.max(0, l / L)), y = t.a[2] + (t.b[2] - t.a[2]) * k; if (!best || y > best.y) best = { t, y }; } return best; };
+  const teil = (u, v, rand = 0) => { let best = null; for (const t of P.TEILE) { const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], L = Math.hypot(dx, dz), l = ((u - t.a[0]) * dx + (v - t.a[1]) * dz) / L, q = Math.abs((u - t.a[0]) * dz - (v - t.a[1]) * dx) / L; const e = rand + (t.ueber || 0); if (l < -e || l > L + e || q > t.w + rand) continue; const k = Math.min(1, Math.max(0, l / L)), y = t.a[2] + (t.b[2] - t.a[2]) * k; if (!best || y > best.y) best = { t, y }; } return best; };
   return { ...P, MG, su, sv, r, teil, imTeich, welt: (u, v) => [x + u * c + v * s, z - u * s + v * c], lokal: (X, Z) => { const dx = X - x, dz = Z - z; return [dx * c - dz * s, dx * s + dz * c]; } };
 }
 // Teilflaechen: Mittellinie a -> b mit halber Breite w, art fuer das Aussehen, form fuer abgeschraegte Ecken, neben fuer Abkuerzungen
@@ -61,8 +62,14 @@ export const B3 = plan({ id: 'wald3', name: 'Bahn 3', par: 5, saat: 151, tipp: '
     { a: [-6.4, -3, H], b: [-11, -3, H], w: 2.6 },
     { a: [-4, 1.62, 1.5], b: [-4, 0.95, 1.46], w: 0.55, art: 'bohle', neben: 1 },
   ] });
-export const PLAENE = [B1, B2, B3], { MG, welt, lokal, teil, TEICH, LINIE, TEILE, LOCH } = B1;
+const [X4, Z4] = [87, 50], [X5, Z5] = [-36, 92];
+export const B4 = bahn({ id: 'wald4', nr: 4, par: 6, saat: 204, tipp: 'Rechts in der ersten Bucht steht eine Holzkanone der Waldarbeiter.', mitte: [X4, Z4], yaw: B1.MG.yaw + 0.5, fahrt: { art: 'kanone', von: 'a', nach: 'b', hoehe: 4 }, schritte: [['g', 5], ['raum', 5.4, 2.7, { d: [['marke', 0.55, -1.65, 'a'], ['drei', 0.45, 0.6]] }], ['g', 4, 0.6], ['g', 4, 0, { d: [['pendel', 0.5]] }], ['bl', 180, 1.6], ['g', 6, 0, { d: [['tor', 0.5]] }], ['luft', 2.2, -0.3, { steg: 1.02 }], ['g', 4, -0.3], ['br', 180, 1.5], ['g', 5, 0, { d: [['slalom', 0.5, 0, { n: 2 }]] }], ['raum', 6.2, 2.7, { d: [['marke', 0.3, 0, 'b']] }], ['loch', 1.8, 0.8]] });
+export const B5 = bahn({ id: 'wald5', nr: 5, par: 6, saat: 205, tipp: 'Hier hilft die Bande: Die Kurven nehmen den Ball von allein mit.', mitte: [X5, Z5], yaw: 0.3, schritte: [['g', 5, 0, { d: [['stein', 0.75, 0.75]] }], ['bl', 90, 2], ['g', 5, 0, { d: [['stampfer', 0.5]] }], ['br', 90, 1.6], ['raum', 5.6, 2.7, { d: [['fuenf', 0.5]] }], ['bl', 180, 1.7], ['g', 6, 0, { d: [['paar', 0.5]] }], ['g', 3, 0.7], ['g', 4, 0, { d: [['bogen', 0.5]] }], ['g', 3, -0.7], ['raum', 6.2, 2.7, { d: [['kreuz', 0.27]] }], ['loch', 1.7, -0.8]] });
+export const PLAENE = [B1, B2, B3, B4, B5], { MG, welt, lokal, teil, TEICH, LINIE, TEILE, LOCH } = B1;
 // kein Gras unter Bahn und Teich; Teiche liegen in einer Mulde
 export const bedeckt = (x, z) => PLAENE.some(P => { const [u, v] = P.lokal(x, z); return Math.abs(u) < P.su && Math.abs(v) < P.sv && (!!P.teil(u, v, 0.42) || P.imTeich(u, v, 0.3)); });
 export function mulde(x, z) { for (const P of PLAENE) if (P.TEICH) { const [u, v] = P.lokal(x, z), T = P.TEICH, e = Math.hypot((u - T.u) / T.ru, (v - T.v) / T.rv); if (e < 1.12) return 0.75 * Math.min(1, (1.12 - e) * 3.5); } return 0; }
 export const teichstand = (x, z) => { for (const P of PLAENE) if (P.TEICH) { const [u, v] = P.lokal(x, z); if (P.imTeich(u, v, 0.6)) return P.MG.y + P.TEICH.y; } return 0; };
+
+// Schwungpfeile: Beschleunigung der Teilflaeche unter dem Ball
+export const schubAus = P0 => (x, z) => { for (const P of P0) { const [u, v] = P.lokal(x, z); if (Math.abs(u) > P.su + 1 || Math.abs(v) > P.sv + 1) continue; const t = P.teil(u, v)?.t; if (t) { if (!t.schub) return null; const L = Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]), [x0, z0] = P.welt(t.a[0], t.a[1]), [x1, z1] = P.welt(t.b[0], t.b[1]); return [(x1 - x0) / L * t.schub, (z1 - z0) / L * t.schub]; } } return null; };
