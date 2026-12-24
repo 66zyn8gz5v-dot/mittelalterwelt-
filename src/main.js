@@ -136,11 +136,11 @@ function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
 async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
 // Umgebung waehlen: im Startmenue laeuft die gewaehlte Welt gleich im Hintergrund, im Spiel geht es auf Bahn 1 weiter
-const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle' }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
+const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle' }, ANZAHL = { wald: 3, eis: 2, hoehle: 2 }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
 const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
 async function waehle(name) { if (laedt || name === W?.name) return; START = name; malWelt(); if (mode === 'spiel') { bahnenAuf(false); zeige(`${WELTEN[name]} lädt …`); await wechseln(name); golfStart(W.bahnen[0]); return; }
   for (const k of KNOEPFE) $(k).disabled = true; try { await wechseln(name, t => { $('b-los').textContent = t; }); } catch (e) { console.error(e); START = W.name; malWelt(); } $('b-los').textContent = 'Golf spielen'; for (const k of KNOEPFE) $(k).disabled = false; }
-for (const b of $('umgebung').children) b.onclick = () => waehle(b.dataset.welt); malWelt();
+for (const n in WELTEN) { const b = document.createElement('button'), m = document.createElement('img'), t = document.createElement('b'), k = document.createElement('small'); b.dataset.welt = n; m.src = `bilder/${n}.webp`; m.alt = ''; t.textContent = WELTEN[n]; k.textContent = `${ANZAHL[n]} Bahnen`; b.append(m, t, k); b.onclick = () => waehle(n); $('umgebung').append(b); } malWelt();
 $('b-los').onclick = () => los(START, true); $('b-frei').onclick = () => los(START);
 
 // ---- Karten laden und wechseln ----
