@@ -53,3 +53,4 @@ p{margin-block:0 16px;text-wrap:pretty}
 #g-weiter{background:var(--siegel)!important}
 #golf:has(+#g-ende:not([hidden])){visibility:hidden}
 @media(max-height:520px){#g-tipp{display:none}#g-tafel{position:fixed;right:14px;top:66px}#b-schlag{min-height:52px}#g-ende{padding:12px 20px}#g-ende h2{font-size:34px}#g-ende p{margin-bottom:6px}#g-ende button{min-height:44px;margin-top:6px}}
+@media(max-width:480px){#leiste{gap:6px}#leiste button{padding:0 10px;font-size:16px}#leiste{flex-wrap:nowrap}#leiste button{white-space:nowrap}#g-knoepfe button:not(#b-schlag){font-size:16px;padding-inline:9px}}

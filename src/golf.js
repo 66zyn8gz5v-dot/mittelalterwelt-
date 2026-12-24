@@ -11,7 +11,7 @@ export function golf({ ball, RAD, setzen, ansicht, meldung, ton }) {
   const knopf = () => { $('b-schlag').disabled = !G.bereit; $('b-schlag').firstElementChild.textContent = G.bereit ? (G.laden ? 'Loslassen' : 'Schlag halten') : 'Ball rollt …'; };
   G.start = (welt, b) => { G.ende(); Object.assign(G, { an: true, welt, b, schlaege: 0, fertig: false, bereit: false, laden: 0, kraft: 0 }); if (welt.K.spiel) welt.K.spiel.bahn = b.id; b.g.visible = true; b.fahne.visible = true; ruhe = abseits = nass = 0; setzen(b.start); letzte.copy(ball.p); $('golf').hidden = false; $('g-ende').hidden = true; $('g-tipp').textContent = b.tipp || ''; tafel(); knopf(); meldung(b.name); };
   G.ende = () => { if (!G.an) return; G.an = false; pfeil.visible = false; if (G.b && !G.b.immer) G.b.g.visible = false; if (G.welt.K.spiel) G.welt.K.spiel.bahn = null; $('golf').hidden = true; $('g-ende').hidden = true; };
-  G.schlag = (yaw, k) => { if (!G.an || !G.bereit || G.fertig) return false; letzte.copy(ball.p); const v = tempoAus(k); ball.v.set(-Math.sin(yaw) * v, 0, -Math.cos(yaw) * v); G.schlaege++; G.bereit = false; G.laden = 0; G.kraft = 0; ruhe = abseits = nass = zeit = 0; $('g-tipp').textContent = ''; ton('schlag', k); tafel(); knopf(); return true; };
+  G.schlag = (yaw, k) => { if (!G.an || !G.bereit || G.fertig) return false; letzte.copy(ball.p); const v = tempoAus(k); ball.v.set(-Math.sin(yaw) * v, 0, -Math.cos(yaw) * v); G.schlaege++; G.bereit = false; G.laden = 0; G.kraft = 0; ruhe = abseits = nass = zeit = 0; $('g-tipp').textContent = ''; ton('schlag', k); try { navigator.vibrate?.(12 + k * 25); } catch { /* egal */ } tafel(); knopf(); return true; };
   G.halten = () => { if (G.an && G.bereit && !G.laden) { G.laden = 1; tGeladen = 0; G.kraft = 0; knopf(); } };
   G.abbrechen = () => { G.laden = 0; G.kraft = 0; $('g-kraft').style.width = '0'; knopf(); };
   G.los = yaw => { if (!G.laden) return; const k = G.kraft; $('g-kraft').style.width = '0'; if (k < 0.03) G.abbrechen(); else G.schlag(yaw, k); };
@@ -20,7 +20,7 @@ export function golf({ ball, RAD, setzen, ansicht, meldung, ton }) {
   // Boden mit Loch, wird statt K.groundAt gefragt
   G.boden = (K, x, z, y) => { const L = G.an && G.b.loch; if (L && Math.abs(y - L.y) < 1 && Math.hypot(x - L.x, z - L.z) < L.r) return L.y - 0.7; return K.groundAt(x, z, y); };
   // nach jedem Physikschritt
-  G.schritt = dt => { const { p, v } = ball, b = G.b, L = b.loch, d = Math.hypot(p.x - L.x, p.z - L.z), sp = Math.hypot(v.x, v.z); zeit += dt;
+  G.schritt = dt => { G.b.dreh?.(dt); const { p, v } = ball, b = G.b, L = b.loch, d = Math.hypot(p.x - L.x, p.z - L.z), sp = Math.hypot(v.x, v.z); zeit += dt;
     if (d < L.r + 0.05 && p.y < L.y + RAD * 0.7 && p.y > L.y - 1) { const m = L.r - RAD; if (d > m && p.y < L.y) { const nx = (p.x - L.x) / d, nz = (p.z - L.z) / d, vn = v.x * nx + v.z * nz; p.x = L.x + nx * m; p.z = L.z + nz * m; if (vn > 0) { v.x -= nx * vn * 1.4; v.z -= nz * vn * 1.4; } } if (!G.fertig && p.y < L.y - 0.12) geschafft(); }
     if (G.fertig) return;
     if (!G.bereit) { const l = b.lage(p);

@@ -74,7 +74,7 @@ function step(dt) {
   }
   // in Mulden stoesst die Kugel seitlich an: acht Punkte unter dem Ball pruefen
   if (ball.ground) for (let i = 0; i < 8; i++) { const d = RAD * 0.72, h = boden(p.x + Math.cos(i * 0.785) * d, p.z + Math.sin(i * 0.785) * d, p.y - RAD), y = h + RAD * 0.694; if (y > p.y && y - p.y < 0.12) p.y = y; }
-  for (const o of K.collidersNear(p.x, p.z)) { if (o.bahn && o.bahn !== K.spiel?.bahn) continue; const h = K.hit(o, p, RAD); if (!h) continue; nrm.set(h[0], h[1], h[2]); p.addScaledVector(nrm, h[3]); const vn = v.dot(nrm); if (vn < 0) { v.addScaledVector(nrm, -vn * (h[1] > 0.7 ? (vn < -2 ? 1.35 : 1) : 1.68)); if (vn < -1.2) audio?.bump(-vn); } if (h[1] > 0.6) ball.ground = true; }
+  for (const o of K.collidersNear(p.x, p.z)) { if (o.bahn && o.bahn !== K.spiel?.bahn) continue; const h = K.hit(o, p, RAD); if (!h) continue; nrm.set(h[0], h[1], h[2]); p.addScaledVector(nrm, h[3]); const vn = v.dot(nrm) - (o.om ? o.om * ((p.z - o.z) * h[0] - (p.x - o.x) * h[2]) : 0); if (vn < 0) { v.addScaledVector(nrm, -vn * (h[1] > 0.7 ? (vn < -2 ? 1.35 : 1) : 1.68)); if (vn < -1.2) audio?.bump(-vn); } if (h[1] > 0.6) ball.ground = true; }
   const r = Math.hypot(p.x, p.z), g0 = K.GRENZE; if (r > g0) { p.x *= g0 / r; p.z *= g0 / r; const vr = (v.x * p.x + v.z * p.z) / g0; if (vr > 0) { v.x -= vr * p.x / g0 * 1.5; v.z -= vr * p.z / g0 * 1.5; } }
   e1.set(v.z, 0, -v.x); const w = e1.length(); if (w > 0.001) spin.premultiply(q1.setFromAxisAngle(e1.divideScalar(w), w / RAD * dt)).normalize();
   if (G.an) G.schritt(dt);
@@ -104,14 +104,14 @@ canvas.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if
   if (p.move) { let x = (e.clientX - p.x0) / 50, y = (e.clientY - p.y0) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; $('stick').firstChild.style.transform = `translate(${x * 45}px,${y * 45}px)`; return; }
   const looks = [...ptr.values()].filter(q => !q.move); const ox = p.x, oy = p.y; p.x = e.clientX; p.y = e.clientY;
   if (looks.length === 2) { const d = Math.hypot(looks[0].x - looks[1].x, looks[0].y - looks[1].y); if (pinch) dist = clamp(dist * pinch / d, 0.9, 16); pinch = d; return; }
-  const k = e.pointerType === 'mouse' ? 0.005 : 0.0075; yaw -= (p.x - ox) * k; pitch = clamp(pitch + (p.y - oy) * k, -0.45, 1.45); });
+  const k = (e.pointerType === 'mouse' ? 0.005 : 0.0075) * (G.an && G.bereit ? 0.55 : 1); /* beim Zielen feiner */ yaw -= (p.x - ox) * k; pitch = clamp(pitch + (p.y - oy) * k, -0.45, 1.45); });
 const up = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = 0; if (p?.move) { stick.x = stick.y = 0; $('stick').hidden = true; $('stick').firstChild.style.transform = ''; } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', e => { e.preventDefault(); dist = clamp(dist * Math.exp(e.deltaY * 0.0012), 0.9, 16); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 function orteAuf(a) { if (a) bahnenAuf(false); $('orte').hidden = !a; $('b-orte').setAttribute('aria-expanded', a); }
 $('b-orte').onclick = () => orteAuf($('orte').hidden); $('b-zeit').onclick = () => { zeit = (zeit + 1) % 4; $('zeit').textContent = ZEITEN[zeit].n; };
 $('b-ton').onclick = () => { const a = audio ? audio.toggle() : false; $('b-ton').textContent = a ? 'Ton an' : 'Ton aus'; $('b-ton').setAttribute('aria-pressed', a); }; $('b-sprung').onpointerdown = () => { jump = true; };
 // ---- Golf-Bedienung ----
-const sk = $('b-schlag'); sk.addEventListener('pointerdown', e => { e.preventDefault(); sk.setPointerCapture(e.pointerId); G.halten(); }); sk.addEventListener('pointerup', () => G.los(yaw)); sk.addEventListener('pointercancel', () => G.abbrechen()); sk.addEventListener('contextmenu', e => e.preventDefault());
+const sk = $('b-schlag'); sk.addEventListener('pointerdown', e => { e.preventDefault(); sk.setPointerCapture(e.pointerId); G.halten(); }); sk.addEventListener('pointerup', e => { const r = sk.getBoundingClientRect(); e.clientY < r.top - 45 || e.clientX < r.left - 45 || e.clientX > r.right + 45 ? G.abbrechen() : G.los(yaw); }); sk.addEventListener('pointercancel', () => G.abbrechen()); sk.addEventListener('contextmenu', e => e.preventDefault());
 sk.addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); G.halten(); } }); sk.addEventListener('keyup', e => { if (e.code === 'Enter') G.los(yaw); });
 $('g-zurueck').onclick = () => { G.zurueck(true); canvas.focus(); }; $('g-raus').onclick = $('g-frei').onclick = () => { golfEnde(); canvas.focus(); }; $('g-nochmal').onclick = () => golfStart(G.b); $('g-weiter').onclick = () => golfStart(W.bahnen[(W.bahnen.indexOf(G.b) + 1) % W.bahnen.length]);
 function golfStart(b) { orteAuf(false); bahnenAuf(false); G.start(W, b); scene.add(G.pfeil); pitch = 0.32; dist = Math.max(dist, 4.2); $('b-sprung').hidden = true; canvas.focus(); }
@@ -129,7 +129,7 @@ $('b-los').onclick = () => los('alpen', true); $('b-frei').onclick = () => los('
 
 // ---- Karten laden und wechseln ----
 const pauseMit = sag => t => { sag?.(t); return new Promise(r => setTimeout(r, 20)); };
-let q = 1, laedt = false;
+let q = 1, laedt = false, bilder = 0;
 async function wechseln(name, sag) {
   if (W?.name === name) return; if (G.an) golfEnde(); const alt = [W, K, scene]; laedt = true;
   try {
@@ -155,6 +155,7 @@ async function wechseln(name, sag) {
     const R = mode === 'spiel' ? clamp(22 + dist * 2.2, 22, 55) : weit ? 190 : 75, sc = sun.shadow.camera; if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = weit ? 900 : 260; sc.updateProjectionMatrix(); }
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
     W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q);
+    if (q < 0.8) { renderer.shadowMap.autoUpdate = false; bilder++; if (bilder % 2) renderer.shadowMap.needsUpdate = true; } // schwache Geraete: Schatten nur jedes zweite Bild
     audio?.update(ball.p, Math.hypot(ball.v.x, ball.v.z), ball.ground, jetzt.night, t); renderer.render(scene, camera);
     // zu langsame Geraete bekommen weniger Gras und eine groebere Aufloesung
     slow = slow * 0.97 + raw * 0.03; if (t > 4 && slow > 0.027 && q > 0.45) { q -= 0.18; W.setGrass(q); ratio = Math.max(0.8, ratio * 0.84); size(); slow = 0.018; }

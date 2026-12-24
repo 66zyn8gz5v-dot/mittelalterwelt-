@@ -23,14 +23,16 @@
 
 ## Golf (`src/golf.js`, `src/alpen/bahnen.js`)
 - Zielen mit der Kamera, Kraft pendelt beim Halten, Loslassen schlägt. Zurücksetzen und Aus kosten einen Strafschlag. Ruht der Ball neben der Bahn, ist er im Aus. Bestwerte liegen im Browser.
-- Vier Bahnen: Der Königsweg (Hof, Rampe, Säulenhalle, Par 6), Durch die Pöllat (Holzrutsche, Strömung, Rinne, Grün auf Stelzen, Par 4), Die Wendelrampe (Sängersaal bis Thronsaal, Par 4), Der Rittergang (Par 3).
+- Vier Bahnen: Der Königsweg (Hof, Rampe, Drehkreuz, Säulenhalle, Par 8), Durch die Pöllat (Holzrutsche, Strömung, Rinne, Grün auf Stelzen, Par 5), Die Wendelrampe (Sängersaal bis Thronsaal, Par 6), Der Rittergang (Par 5).
 - Schlossbahnen erscheinen nur, während man sie spielt (Feld `bahn` an Böden und Hindernissen, `K.spiel.bahn`). Die Bachbahn steht immer; unter ihr wachsen weder Gras noch Bäume.
+- Das Par richtet sich nach einem ungenauen Testspieler (Zielfehler, schwankende Kraft), nicht nach dem besten.
+- Bewegliche Hindernisse: `dreh(dt)` an der Bahn, `om` (Drehgeschwindigkeit) am Hindernis schiebt den Ball mit.
 - `mulde` hält den Ball in Kurven in der Mitte. Ohne sie bremst ihn die Turmwand fast aus.
 - Neue Bahn: Punkte in `bahnenBauen` eintragen, dann mit echter Physik durchspielen. Rinnen im Gelände brauchen überall Luft zum Boden und dürfen nie steigen.
 
 ## Nächste Schichten (Neuschwanstein)
-1. Alles durchspielen, Fehler beheben, Leistung, Morgenübersicht.
-2. Weitere Bahnen (Auffahrt, Hohenschwangau, Alpsee), bewegliche Hindernisse, mehrere Spieler.
+1. Kritik des Nutzers einarbeiten.
+2. Weitere Bahnen (Auffahrt, Hohenschwangau, Alpsee), mehr bewegliche Hindernisse, mehrere Spieler.
 
 ## Alte Waldkarte
 - Wald, Bach, Dorf, Windmühle, Lager, Steinkreis, Ruine, Baumwipfelpfad und Burg mit Gängen, Thronsaal, Wehrgang und Bergfried.
