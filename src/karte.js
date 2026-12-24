@@ -1,5 +1,5 @@
 // Die Landkarte: Hoehen, Wege, Bach, Lichtungen und Hindernisse. Reine Daten, ohne Grafik.
-import { bedeckt, mulde, TEICH as MT, MG } from './minigolfplan.js';
+import { bedeckt, mulde, TEICH as MT, MG, MUEHLE, welt as mgWelt } from './minigolfplan.js';
 export const SIZE = 240, HALF = SIZE / 2, RES = 256, MASK = 512, WATER = -0.6;
 
 export function rng(seed) {
@@ -49,7 +49,7 @@ export const ORTE = {
 };
 
 // Freigehaltene Kreise fuer Bauwerke (x, z, Radius)
-export const PLAETZE = [[0, -85, 39], [-64, -44, 9], [78, 44, 17], [-66, 82, 9], [72, -28, 9], [72, -70, 10], [0, 62, 9], [-16, 46, 6], [-34, 47, 6], [-52, 50, 6]];
+export const PLAETZE = [[0, -85, 39], [-64, -44, 9], [78, 44, 17], [-66, 82, 9], [72, -28, 9], [72, -70, 10], [0, 62, 9], [-16, 46, 6], [-34, 47, 6], [-52, 50, 6], [...mgWelt(...MUEHLE), 6.5], [...mgWelt(26, -2), 7]];
 
 export const WEGE = [
   [[0, 80], [0, 62], [2, 46], [0, 30], [0, 0], [-3, -20], [14, -30], [22, -40], [12, -50], [0, -49], [0, -58], [0, -68]],

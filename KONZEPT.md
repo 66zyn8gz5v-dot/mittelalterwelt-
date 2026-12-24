@@ -12,6 +12,8 @@ Bahn 1 „Durchs kleine Dorf“ (106 Einheiten, Par 8), drei Reihen mit zwei Keh
 
 Abkürzungen: schmale Holzgasse zum Eimer, der den Ball am Seil über Reihe zwei zieht. Schmaler Balken über den Teich, daneben liegt Wasser (ein Strafschlag).
 
+Aussehen (Vorgabe vom 24.12.2026, Vorbild ist das Titelbild von „Golf With Your Friends“): wuchtige, gekerbte Holzbalken mit Schrauben und Seil, Baumstümpfe an den Ecken, klares Schachbrett im Rasen, große Felsen, dichte Grasbüschel, rote Blumen, normal große Tannen, blauer Himmel, rote Holzmühle als Kulisse. Start ist mittags. Lieber wenige große Dinge als viel Kleinkram.
+
 Nächste Ideen: weitere Bahnen im selben Stil (Mühlenbach, Köhlerlager, Steinkreis, Burg), jede mit eigenem Thema und eigener Abkürzung.
 
 Der Rest dieses Dokuments beschreibt die ältere Planung.

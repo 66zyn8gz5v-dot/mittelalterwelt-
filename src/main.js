@@ -25,11 +25,11 @@ sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); sun.s
 // Tageszeiten: Himmel oben/unten, Sonne, Licht, Nebel
 const ZEITEN = [
   { n: 'Morgen', top: '#4a8fcb', low: '#f3dcb8', sun: '#ffe9b8', si: 2.7, dir: [0.75, 0.5, 0.42], ht: '#cfe4ff', hb: '#6d7a45', hi: 1.75, fog: '#f1dfba', near: 30, far: 780, night: 0, cl: '#fff3dd' },
-  { n: 'Mittag', top: '#2a76c8', low: '#a9d6f0', sun: '#fff8e2', si: 3.1, dir: [0.35, 0.9, 0.3], ht: '#d8ecff', hb: '#768a4a', hi: 1.9, fog: '#c4e3ee', near: 60, far: 1050, night: 0, cl: '#ffffff' },
+  { n: 'Mittag', top: '#1450b4', low: '#79bfe6', sun: '#fff0c4', si: 3.7, dir: [0.62, 0.72, 0.4], ht: '#bcdcff', hb: '#5f7038', hi: 1.5, fog: '#8cc6da', near: 26, far: 430, night: 0, cl: '#ffffff' },
   { n: 'Abend', top: '#6a63a8', low: '#ffae6b', sun: '#ffb066', si: 2.9, dir: [-0.8, 0.34, 0.35], ht: '#d9b8d8', hb: '#6a5640', hi: 1.95, fog: '#eaa57c', near: 30, far: 720, night: 0.35, cl: '#ffc9a8' },
   { n: 'Nacht', top: '#081230', low: '#274575', sun: '#c9dcff', si: 1.15, dir: [-0.45, 0.7, -0.5], ht: '#6f92d8', hb: '#24384a', hi: 1.15, fog: '#263f6b', near: 20, far: 560, night: 1, cl: '#7186b4' },
 ].map(z => ({ ...z, top: new THREE.Color(z.top), low: new THREE.Color(z.low), sun: new THREE.Color(z.sun), ht: new THREE.Color(z.ht), hb: new THREE.Color(z.hb), fog: new THREE.Color(z.fog), cl: new THREE.Color(z.cl), dir: new THREE.Vector3(...z.dir).normalize() }));
-let zeit = 0; const jetzt = { ...ZEITEN[0], dir: ZEITEN[0].dir.clone() }; for (const k of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[k] = jetzt[k].clone();
+let zeit = 1; const jetzt = { ...ZEITEN[1], dir: ZEITEN[1].dir.clone() }; for (const k of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[k] = jetzt[k].clone();
 const DUNKEL = new THREE.Color('#33414f'), WARM = new THREE.Color('#ffc861'), KERZEN = new THREE.Color('#ffe3b0'); let drin = 0;
 function licht(k) {
   const z = ZEITEN[zeit]; for (const c of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[c].lerp(z[c], k); for (const c of ['si', 'hi', 'near', 'far', 'night']) jetzt[c] = lerp(jetzt[c], z[c], k); jetzt.dir.lerp(z.dir, k).normalize();

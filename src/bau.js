@@ -8,8 +8,8 @@ export const U = {
   uMitte: { value: new THREE.Vector2() }, uM: { value: new THREE.Vector2(1 / 240, 0.5) }, uHBasis: { value: 0 },
 };
 
-const ramp = new THREE.DataTexture(new Uint8Array([105, 105, 175, 235, 255]), 5, 1, THREE.RedFormat);
-ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+const ramp = new THREE.DataTexture(new Uint8Array([92, 92, 96, 108, 160, 214, 246, 255]), 8, 1, THREE.RedFormat);
+ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.needsUpdate = true;
 
 // Alles zwischen Kamera und Ball wird gepunktet durchsichtig, damit der Ball immer zu sehen ist.
 export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = '', frag = '' } = {}) {

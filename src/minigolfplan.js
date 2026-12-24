@@ -4,6 +4,7 @@ export const MG = { x: 31, z: 72, yaw: -Math.atan2(12, 26), y: 0 };
 const c = Math.cos(MG.yaw), s = Math.sin(MG.yaw);
 export const welt = (u, v) => [MG.x + u * c + v * s, MG.z - u * s + v * c];
 export const lokal = (x, z) => { const dx = x - MG.x, dz = z - MG.z; return [dx * c - dz * s, dx * s + dz * c]; };
+export const MUEHLE = [6.5, 17.2]; // rote Holzmuehle neben der Bahn
 const H = 0.3, H2 = 1.0;
 // Teilflaechen: Mittellinie a -> b mit halber Breite w, art fuer das Aussehen, form fuer abgeschraegte Ecken
 export const TEILE = [

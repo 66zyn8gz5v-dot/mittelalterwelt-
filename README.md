@@ -11,6 +11,7 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | Datei | Inhalt |
 |---|---|
 | `src/minigolf.js` | Minigolfbahn: Banden, Hindernisse, Abkürzungen, Haus, Deko, Tiere |
+| `src/holzwerk.js` | Grobe Balken, Stümpfe, Felsen, Grasbüschel, Blumen |
 | `src/minigolfplan.js` | Grundriss der Bahn als reine Daten |
 | `src/golf.js` | Zielen, Schlagen, Zählen, Einlochen |
 | `src/karte.js` | Höhen, Wege, Bach, Lichtungen, Hindernisse, Stege |

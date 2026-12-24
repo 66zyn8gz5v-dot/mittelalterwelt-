@@ -106,8 +106,8 @@ export function firGeometry(rand, { h, R, start, layers, tr, low = false, tone =
   for (let l = 0; l < N; l++) {
     const t = l / (N - 1), y0 = lerp(h * start, h * 0.955, Math.pow(t, 0.94)), L = lerp(R * 1.12, R * 0.24, Math.pow(t, 0.82)) * (0.9 + rand() * 0.18), n = Math.round(lerp(low ? 8 : 10, low ? 6 : 5, t)), off = rand() * 6.28;
     for (let i = 0; i < n; i++) {
-      const a = off + (i + (rand() - 0.5) * 0.35) / n * 6.283, len = L * (0.86 + rand() * 0.24), ca = Math.cos(a), sa = Math.sin(a), w = len * lerp(low ? 0.5 : 0.4, 0.42, t), lift = lerp(-0.16, 0.42, t), seg = low ? 1 : 3, sh = 0.8 + rand() * 0.3;
-      const V = (k, s) => { const u = k / seg, d = u * len, y = y0 + len * (lift * u + 0.2 * Math.sin(u * 2.4) - 0.36 * u * u) - Math.abs(s) * w * (low ? 0.6 + 0.85 * u : 0.3 + 0.5 * u) + (rand() - 0.5) * 0; const v = 0.56 + 0.5 * u; c.setRGB(v * sh, v * sh, v * sh * 0.97).offsetHSL(tone, 0, (t - 0.5) * 0.06);
+      const yv = (rand() - 0.5) * h * 0.045 * (1 - t), a = off + (i + (rand() - 0.5) * 0.6) / n * 6.283, len = L * (0.74 + rand() * 0.42), ca = Math.cos(a), sa = Math.sin(a), w = len * lerp(low ? 0.5 : 0.4, 0.42, t), lift = lerp(-0.16, 0.42, t), seg = low ? 1 : 3, sh = 0.8 + rand() * 0.3;
+      const V = (k, s) => { const u = k / seg, d = u * len, y = y0 + yv + len * (lift * u + 0.2 * Math.sin(u * 2.4) - 0.36 * u * u) - Math.abs(s) * w * (low ? 0.6 + 0.85 * u : 0.3 + 0.5 * u) + (rand() - 0.5) * 0; const v = 0.56 + 0.5 * u; c.setRGB(v * sh, v * sh, v * sh * 0.97).offsetHSL(tone, 0, (t - 0.5) * 0.06);
         return [ca * d - sa * w * s, y, sa * d + ca * w * s, ca * 0.62 - sa * s * 0.35, 0.72, sa * 0.62 + ca * s * 0.35, c.r, c.g, c.b, (240 + s * 225) / 512, (508 - u * 500) / 512]; };
       for (let k = 0; k < seg; k++) for (const s of [-1, 1]) { const p = V(k, 0), q = V(k + 1, 0), o = V(k, s), e = V(k + 1, s); s > 0 ? (tri(p, o, q), tri(q, o, e)) : (tri(p, q, o), tri(q, e, o)); }
     }
@@ -171,22 +171,23 @@ export function forest(scene, mobile, sammler) {
     transformed.xz += (transpose(mat3(instanceMatrix)) * lean).xz * hh * hh;
     ${zweig ? `float weg = (.93 - uv.y) * step(uv.x, .93); if (weg > 0.) { float an = atan(position.z, position.x) * 3. + position.y * .7; weg *= weg; transformed.y += (sin(uTime * 2.1 + ph * 5. + an) * .22 + sin(uTime * 4.7 + an * 2.) * .07) * weg * (.35 + bo * 1.5); transformed.xz += vec2(sin(uTime * 1.7 + an), cos(uTime * 1.9 + an)) * .12 * weg * (.3 + bo); }` : `float bl = smoothstep(7., 12., position.y); transformed += vec3(sin(uTime * 2.3 + position.y * 1.7 + ph), sin(uTime * 2.9 + position.x * 1.3), cos(uTime * 2. + position.z * 1.5)) * .13 * bl * (.3 + bo);`}\n#endif` });
   const tree = baum(true), laubbaum = baum(false), blaetter = laubBild();
-  const bild = zweigBild(), firMat = toon({ side: THREE.DoubleSide, map: bild, alphaTest: 0.42 }, tree), oakMat = toon({ side: THREE.DoubleSide, map: blaetter, alphaTest: 0.45 }, laubbaum), buschMat = toon({ side: THREE.DoubleSide, map: blaetter, alphaTest: 0.45 }, small), smallMat = toon({ side: THREE.DoubleSide }, small);
+  const bild = zweigBild(), firMat = toon({ color: '#f1ecbc', side: THREE.DoubleSide, map: bild, alphaTest: 0.42 }, tree), oakMat = toon({ side: THREE.DoubleSide, map: blaetter, alphaTest: 0.45 }, laubbaum), buschMat = toon({ side: THREE.DoubleSide, map: blaetter, alphaTest: 0.45 }, small), smallMat = toon({ side: THREE.DoubleSide }, small);
   const firTief = patch(new THREE.MeshDepthMaterial({ map: bild, alphaTest: 0.42, side: THREE.DoubleSide }), { ...tree, see: false }), oakTief = patch(new THREE.MeshDepthMaterial({ map: blaetter, alphaTest: 0.45, side: THREE.DoubleSide }), { ...laubbaum, see: false });
   // Stamm und breiter Wurzelanlauf
   const wurzel = (x, y, z, r, h) => { K.addCollider({ x, z, r: r * 1.12, y0: y - 2, y1: y + h }); K.addCollider({ x, z, r: r * 1.62, y0: y - 2, y1: y + 0.75 }); };
   const LOD = mobile ? 28 : 46;
 
   const kinds = [
-    { h: 40, R: 5.6, start: 0.34, layers: 10, tr: 1.25 }, { h: 34, R: 5.2, start: 0.27, layers: 9, tr: 1.05, tone: 0.015 },
-    { h: 47, R: 6, start: 0.42, layers: 10, tr: 1.45, tone: -0.02 }, { h: 16, R: 3.6, start: 0.1, layers: 7, tr: 0.42, tone: 0.02 },
+    { h: 21, R: 4.3, start: 0.17, layers: 8, tr: 0.5 }, { h: 17, R: 3.9, start: 0.13, layers: 7, tr: 0.42, tone: 0.015 },
+    { h: 26, R: 4.6, start: 0.22, layers: 9, tr: 0.62, tone: -0.02 }, { h: 9, R: 2.5, start: 0.08, layers: 6, tr: 0.24, tone: 0.02 },
+    { h: 47, R: 6, start: 0.42, layers: 10, tr: 1.45, tone: -0.02 }, // Riesen am Baumwipfelpfad
   ], lists = kinds.map(() => []), oaks = [];
   const S = 6.6;
   if (!sammler) for (let gx = -HALF; gx < HALF; gx += S) for (let gz = -HALF; gz < HALF; gz += S) {
     const x = gx + (R() * 0.8 + 0.1) * S, z = gz + (R() * 0.8 + 0.1) * S, r = Math.hypot(x, z), v = R(), w = R(), s = 0.82 + R() * 0.4, ry = R() * 6.28;
     if (r > 119 || !free(x, z, 0.9)) continue;
     const dens = K.noise(x * 0.035 + 80, z * 0.035 + 20);
-    if (r < 104 && w > 0.42 + dens * 0.75) continue;
+    if (r < 104 && w > 0.3 + dens * 0.62) continue;
     // Sichtschneise: vom Start zur Burg und rund um den Burgberg bleibt es licht
     if (Math.abs(x) < 9 && z > -40 && z < 55) continue;
     if (Math.hypot(x, z + 85) < 62 && w > 0.18) continue;
@@ -196,7 +197,7 @@ export function forest(scene, mobile, sammler) {
     lists[k].push({ x, y, z, s, ry, v: R() - 0.5 }); wurzel(x, y, z, kinds[k].tr * s, kinds[k].h * s);
   }
   // Riesentannen des Baumwipfelpfads
-  if (!sammler) for (const [x, z] of [[-16, 46], [-34, 47], [-52, 50]]) { const y = K.height(x, z) - 0.3; lists[2].push({ x, y, z, s: 1.12, ry: x, v: 0 }); wurzel(x, y, z, 1.45 * 1.12, 50); }
+  if (!sammler) for (const [x, z] of [[-16, 46], [-34, 47], [-52, 50]]) { const y = K.height(x, z) - 0.3; lists[4].push({ x, y, z, s: 1.12, ry: x, v: 0 }); wurzel(x, y, z, 1.45 * 1.12, 50); }
   kinds.forEach((k, i) => {
     scatter(scene, firGeometry(K.rng(i + 3), k), firMat, lists[i], { far: LOD, tief: firTief, name: 'tanne' + i });
     scatter(scene, firGeometry(K.rng(i + 3), { ...k, low: true }), firMat, lists[i], { near: LOD, shadow: false, name: 'tanneFern' + i });
@@ -209,10 +210,10 @@ export function forest(scene, mobile, sammler) {
   if (!sammler) for (let i = 0; i < (mobile ? 2200 : 5200); i++) {
     const a = R() * 6.283, r = 120 + Math.pow(R(), 1.5) * 420, x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (Math.max(Math.abs(x), Math.abs(z)) < HALF && r < 121 || K.streamDist(x, z) < 9 || K.noise(x * 0.02 + 3, z * 0.02) < 0.3) continue;
-    farList.push([x, K.withStream(x, z, K.base(x, z)) - 1, z, 0.8 + R() * 0.7, R()]);
+    farList.push([x, K.withStream(x, z, K.base(x, z)) - 1, z, 0.5 + R() * 0.45, R()]);
   }
   // Der Saum direkt hinter der Karte bekommt richtige Tannen, erst dahinter reichen einfache Formen
-  const saum = []; for (let i = farList.length; i--;) { const [x, y, z, w, v] = farList[i]; if (Math.hypot(x, z) < 185) { if (!mobile || i % 2) saum.push({ x, y: y + 0.6, z, s: 0.75 + w * 0.3, ry: v * 6.28, v: v - 0.5 }); farList.splice(i, 1); } }
+  const saum = []; for (let i = farList.length; i--;) { const [x, y, z, w, v] = farList[i]; if (Math.hypot(x, z) < 185) { if (!mobile || i % 2) saum.push({ x, y: y + 0.6, z, s: 0.8 + w * 0.6, ry: v * 6.28, v: v - 0.5 }); farList.splice(i, 1); } }
   scatter(scene, firGeometry(K.rng(4), { ...kinds[1], low: true }), firMat, saum, { shadow: false, name: 'saum' });
   const fb = new Bau(R); fb.cone('#2c6336', [0, 13, 0], 5.6, 20, [0, 0, 0], 6, 0).cone('#3f7d3c', [0, 24, 0], 4.2, 16, [0, 1, 0], 6, 0).cyl('#5b3821', [0, 2, 0], 1, 6, [0, 0, 0], { n: 5 });
   const fm = new THREE.InstancedMesh(fb.geometry(), toon(), farList.length), mm = new THREE.Matrix4(), cc = new THREE.Color();
@@ -301,7 +302,7 @@ export function grass(scene, mobile) {
         vec2 away = w - uBall.xz; float dist = length(away); float push = (1. - smoothstep(.12, .75, dist)) * step(abs(y0 - uBall.y), 1.2);
         lp.xz += away / max(dist, .05) * push * aT * .45; lp.y *= 1. - push * .75;
         vec3 transformed = vec3(w.x + lp.x, y0 + lp.y - .02, w.y + lp.z);
-        vT = aT; vG = groundCol(w, 0.) * (.86 + aRnd.x * .24) ; vG = mix(vG, vG * vec3(1.45, 1.38, 1.1) + vec3(.05,.06,.0), aT * (.55 + .7 * smoothstep(.5,.8, gust)));`);
+        vT = aT; vG = groundCol(w, 0.) * (.86 + aRnd.x * .24) ; vG = mix(vG, vG * vec3(1.28, 1.28, 1.0) + vec3(.025,.04,.0), aT * (.55 + .7 * smoothstep(.5,.8, gust)));`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; varying float vT;')
         .replace('#include <color_fragment>', 'diffuseColor.rgb = vG * mix(.72, 1.05, vT);')
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
@@ -344,7 +345,7 @@ export function sky(scene, mobile, berge = true) {
       float n2(vec2 p){ vec2 i = floor(p), f = p - i; f = f*f*(3.-2.*f); return texture2D(tn, (i + f + .5) / 256.).r; }
       const mat2 R = mat2(1.6, 1.2, -1.2, 1.6);
       float fbm(vec2 p, int o){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { if (i >= o) break; s += a * n2(p); p = R * p + 3.1; a *= .5; } return s; }
-      float dens(vec2 p, int o){ vec2 w = vec2(n2(p * .7 + 9.), n2(p * .7 + 31.)) * .7; float c = fbm(p + w, o); return smoothstep(.50, .78, c + (n2(p * .22 + 5.) - .5) * .34); }
+      float dens(vec2 p, int o){ p *= 1.25; vec2 w = vec2(n2(p * .7 + 9.), n2(p * .7 + 31.)) * .7; float c = fbm(p + w, o); return smoothstep(.56, .80, c + (n2(p * .22 + 5.) - .5) * .34); }
       void main(){ vec3 n = normalize(d); float y = max(n.y, 0.), s = max(dot(n, dir), 0.);
         // Luft: oben satt, am Horizont dunstig, um die Sonne warm
         vec3 c = mix(low, top, 1. - exp(-y * 3.6)); c = mix(c, fogc, exp(-y * 14.) * .75); float day = 1. - night;
