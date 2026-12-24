@@ -203,16 +203,6 @@ function wipfel() {
   const y = top[2]; B.at(-54.3, y, 48.2, 0.7); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box(DARKW, [a * 1.1, 1, b * 1.1], [0.16, 2, 0.16]); B.box('#a87342', [0, 1, -1.1], [2.2, 2, 0.1]).box('#a87342', [-1.1, 0.5, 0], [0.1, 1, 2.2]); dach(2, 3.2, 1.3, 3, '#5d8a34'); B.solidBox(0, -1.1, 1.1, 0.1, 0, 2).solidBox(-1.1, 0, 0.1, 1.1, 0, 1);
 }
 
-function dorf() {
-  haus(71, 37, 0.5, 6.5, 8, ROOF); haus(83, 34.5, -0.3, 7, 8, BLUE); haus(89, 45, -1.57, 7, 9, ROOF, 3); haus(82, 55, 3.3, 6.5, 8, '#8a5a34'); haus(70, 53, 2.4, 6, 7, ROOF);
-  B.at(78, K.height(78, 44), 44); ziehbrunnen(0, 0);
-  fass(4, -4); fass(4.9, -4.6, 0.8); kiste(-5, 3, 1.1, 0.5); heu(6, 5, 0.7); fackel(-3, 1.6, -5); fackel(5, 1.6, 2);
-  // Heuwagen
-  { class Gross extends Bau {} void Gross; const g = new Bau(R), h = new Bau(R), [x, z] = [70, 45], y = K.height(x, z); leiterwagen(g, h); g.solidBox; const kopie = (von, nach) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(von.pos, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(von.nor, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(von.uv, 2)); q.setAttribute('color', new THREE.Float32BufferAttribute(von.col, 3)); nach.at(x, y, z, 0.4).add(q, '#fff', [0, 0, 0], [1.35, 1.35, 1.35], [0, 0, 0], 0); }; kopie(g, B); kopie(h, HE); B.solidBox(0, 0, 1.75, 1.05, 0, 2.4); }
-  // Zaun
-  for (let i = 0; i < 26; i++) { const a = -0.5 + i * 0.12, x = 78 + Math.cos(a) * 19, z = 46 + Math.sin(a) * 17, y = K.height(x, z); B.at(x, y, z, -a).cyl(WOOD, [0, 0.4, 0], 0.09, 1.3, [0, 0, 0], { n: 6 }); for (const h of [0.45, 0.85]) B.box('#a87342', [0, h, 1.1], [0.07, 0.13, 2.4]); }
-}
-
 function muehle(scene) {
   const x = -64, z = -44, y = K.height(x, z); for (const b of [B, GLOW]) b.at(x, y, z, 0.3);
   B.cyl('#a1998d', [0, 1.2, 0], 3.8, 3.4, [0, 0, 0], { n: 16, top: 0.92 }); for (let i = 0; i < 34; i++) { const a = R() * 6.28; B.box(pick(STONE), [Math.cos(a) * 3.62, 0.3 + R() * 2.3, Math.sin(a) * 3.62], [0.16, 0.36, 0.8], [0, -a, 0]); }
@@ -246,8 +236,8 @@ function bruecke() {
 }
 
 export function buildings(scene) {
-  burg(); wipfel(); dorf(); muehle(scene); lager(); ruinen(); bruecke();
-  K.LICHTUNGEN.forEach((l, i) => { if (!i) return; /* dort steht die Minigolfbahn mit eigenem Schild */ const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], L = Math.hypot(dx, dz), x = l.a[0] - dz / L * 4.5 - dx / L * 5, z = l.a[1] + dx / L * 4.5 - dz / L * 5; schild(scene, x, z, Math.atan2(-dx, -dz), `${i + 1}. ${l.name}`); });
+  burg(); wipfel(); muehle(scene); lager(); ruinen(); bruecke();
+  K.LICHTUNGEN.forEach((l, i) => { if (!i || l.eben) return; /* dort steht die Minigolfbahn mit eigenem Schild */ const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], L = Math.hypot(dx, dz), x = l.a[0] - dz / L * 4.5 - dx / L * 5, z = l.a[1] + dx / L * 4.5 - dz / L * 5; schild(scene, x, z, Math.atan2(-dx, -dz), `${i + 1}. ${l.name}`); });
   schild(scene, 2.6, 57, 0, 'Zur Burg'); schild(scene, 2.4, 27, 0, 'Bachbrücke'); schild(scene, -10.5, 41, 0, 'Wipfelpfad');
   const bau = B.mesh(toon({ side: THREE.DoubleSide })); bau.name = 'bau'; scene.add(bau);
   scene.add(HE.mesh(heuMaterial()));

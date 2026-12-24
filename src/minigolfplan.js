@@ -1,13 +1,18 @@
-// Grundriss der Minigolfbahn. Reine Daten ohne Grafik, weil auch die Landkarte ihn braucht (kein Gras unter der Bahn).
+// Grundrisse der Waldbahnen. Reine Daten ohne Grafik, weil auch die Landkarte sie braucht (kein Gras unter der Bahn).
 // u laeuft laengs, v quer. y ist die Hoehe ueber dem Boden der Lichtung.
-export const MG = { x: 31, z: 72, yaw: -Math.atan2(12, 26), y: 0 };
-const c = Math.cos(MG.yaw), s = Math.sin(MG.yaw);
-export const welt = (u, v) => [MG.x + u * c + v * s, MG.z - u * s + v * c];
-export const lokal = (x, z) => { const dx = x - MG.x, dz = z - MG.z; return [dx * c - dz * s, dx * s + dz * c]; };
-export const MUEHLE = [6.5, 17.2]; // rote Holzmuehle neben der Bahn
 const H = 0.3, H2 = 1.0;
-// Teilflaechen: Mittellinie a -> b mit halber Breite w, art fuer das Aussehen, form fuer abgeschraegte Ecken
-export const TEILE = [
+function plan({ x, z, yaw, su, sv, r, ...P }) {
+  const MG = { x, z, yaw, y: 0 }, c = Math.cos(yaw), s = Math.sin(yaw), T = P.TEICH, imTeich = (u, v, rand = 0) => !!T && Math.hypot((u - T.u) / (T.ru + rand), (v - T.v) / (T.rv + rand)) < 1;
+  // Teilflaeche unter einem Punkt, dazu Hoehe
+  const teil = (u, v, rand = 0) => { let best = null; for (const t of P.TEILE) { const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], L = Math.hypot(dx, dz), l = ((u - t.a[0]) * dx + (v - t.a[1]) * dz) / L, q = Math.abs((u - t.a[0]) * dz - (v - t.a[1]) * dx) / L; if (l < -rand || l > L + rand || q > t.w + rand) continue; const k = Math.min(1, Math.max(0, l / L)), y = t.a[2] + (t.b[2] - t.a[2]) * k; if (!best || y > best.y) best = { t, y }; } return best; };
+  return { ...P, MG, su, sv, r, teil, imTeich, welt: (u, v) => [x + u * c + v * s, z - u * s + v * c], lokal: (X, Z) => { const dx = X - x, dz = Z - z; return [dx * c - dz * s, dx * s + dz * c]; } };
+}
+// Teilflaechen: Mittellinie a -> b mit halber Breite w, art fuer das Aussehen, form fuer abgeschraegte Ecken, neben fuer Abkuerzungen
+export const MUEHLE = [6.5, 17.2], HAUS = { u: 8, v: 0, hu: 3, hv: 2.9 }; // rote Holzmuehle neben Bahn 1, Huette auf der Bahn
+export const B1 = plan({ id: 'wald1', name: 'Bahn 1', par: 8, saat: 404, tipp: 'Durch die Mühle geht es schneller. Und schau dir die schmale Holzgasse links an.', x: 31, z: 72, yaw: -Math.atan2(12, 26), su: 21, sv: 12, r: 12.5,
+  TEICH: { u: -7.4, v: -3.5, ru: 4.3, rv: 1.75, y: -0.12 }, LOCH: [14.6, -7.6, H2],
+  LINIE: [[-18.4, 7], [-12.6, 7], [-9, 5.1], [-5.4, 7], [4, 7], [15, 7], [15, 3.5], [15, 0], [11, 0], [8, 0], [5, 0], [-2, 0], [-14, 0], [-14, -3.5], [-14, -7], [-6, -7], [1, -7], [4.5, -7], [7, -7], [14.6, -7.6]],
+  TEILE: [
   { a: [-19.5, 7, H], b: [-12.6, 7, H], w: 1.4 },
   { a: [-12.6, 7, H], b: [-5.4, 7, H], w: 2.8, form: [[-12.6, 5.6], [-11.2, 4.2], [-6.8, 4.2], [-5.4, 5.6], [-5.4, 8.4], [-6.8, 9.8], [-11.2, 9.8], [-12.6, 8.4]] },
   { a: [-5.4, 7, H], b: [13.6, 7, H], w: 1.4 },
@@ -27,11 +32,37 @@ export const TEILE = [
   { a: [-2.5, 5.95, H], b: [1.05, 3.9, 0.85], w: 0.42, art: 'bohle', neben: 1 },
   { a: [1.25, -4.1, 1.15], b: [1.25, -5.75, 0.34], w: 0.5, art: 'bohle', neben: 1 },
   { a: [-7, -1.3, H], b: [-7, -1.55, 0.38], w: 0.4, art: 'bohle', neben: 1 }, { a: [-7, -1.55, 0.38], b: [-7, -5.66, 0.6], w: 0.3, art: 'balken', neben: 1 },
-];
-export const LINIE = [[-18.4, 7], [-12.6, 7], [-9, 5.1], [-5.4, 7], [4, 7], [15, 7], [15, 3.5], [15, 0], [11, 0], [8, 0], [5, 0], [-2, 0], [-14, 0], [-14, -3.5], [-14, -7], [-6, -7], [1, -7], [4.5, -7], [7, -7], [14.6, -7.6]];
-export const LOCH = [14.6, -7.6, H2], TEICH = { u: -7.4, v: -3.5, ru: 4.3, rv: 1.75, y: -0.12 }, HAUS = { u: 8, v: 0, hu: 3, hv: 2.9 };
-export function teil(u, v, rand = 0) { // Teilflaeche unter einem Punkt, dazu Hoehe
-  let best = null; for (const t of TEILE) { const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], L = Math.hypot(dx, dz), l = ((u - t.a[0]) * dx + (v - t.a[1]) * dz) / L, q = Math.abs((u - t.a[0]) * dz - (v - t.a[1]) * dx) / L; if (l < -rand || l > L + rand || q > t.w + rand) continue; const k = Math.min(1, Math.max(0, l / L)), y = t.a[2] + (t.b[2] - t.a[2]) * k; if (!best || y > best.y) best = { t, y }; } return best; }
-// kein Gras unter Bahn, Haus, Muehle; Teich in der Lichtung
-export const bedeckt = (x, z) => { const [u, v] = lokal(x, z); return Math.abs(u) < 21 && Math.abs(v) < 12 && (!!teil(u, v, 0.42) || Math.hypot((u - TEICH.u) / (TEICH.ru + 0.3), (v - TEICH.v) / (TEICH.rv + 0.3)) < 1); };
-export function mulde(x, z) { const [u, v] = lokal(x, z), e = Math.hypot((u - TEICH.u) / TEICH.ru, (v - TEICH.v) / TEICH.rv); return e < 1.12 ? 0.75 * Math.min(1, (1.12 - e) * 3.5) : 0; }
+] });
+// Bahn 2: ueber den Huegel, durch den hohlen Stamm, unter den Stampfern durch; das Floss kuerzt ab
+export const B2 = plan({ id: 'wald2', name: 'Bahn 2', par: 5, saat: 77, tipp: 'Links hinter dem Hügel wartet ein Floß.', x: B1.welt(15, -24)[0], z: B1.welt(15, -24)[1], yaw: B1.MG.yaw + 0.22, su: 13.5, sv: 8.5, r: 10,
+  TEICH: { u: -1, v: 0, ru: 4.6, rv: 1.8, y: -0.1 }, LOCH: [-10.4, -4.8, H],
+  LINIE: [[-10.9, 4], [-7, 4], [-2.6, 4], [2.5, 4], [7.4, 4], [7.4, 0], [7.4, -4], [2, -4], [-4, -4], [-8, -4.2], [-10.4, -4.8]],
+  TEILE: [
+    { a: [-12, 4, H], b: [-8.4, 4, H], w: 1.4 }, { a: [-8.4, 4, H], b: [-6.2, 4, 0.8], w: 1.4 }, { a: [-6.2, 4, 0.8], b: [-5.2, 4, 0.8], w: 1.4 }, { a: [-5.2, 4, 0.8], b: [-3, 4, H], w: 1.4 }, { a: [-3, 4, H], b: [6, 4, H], w: 1.4 },
+    { a: [6, 4, H], b: [8.8, 4, H], w: 1.4, form: [[6, 2.6], [8.8, 2.6], [8.8, 4], [7.4, 5.4], [6, 5.4]] },
+    { a: [7.4, 2.6, H], b: [7.4, -2.6, H], w: 1.4 },
+    { a: [8.8, -4, H], b: [6, -4, H], w: 1.4, form: [[6, -5.4], [7.4, -5.4], [8.8, -4], [8.8, -2.6], [6, -2.6]] },
+    { a: [6, -4, H], b: [-5, -4, H], w: 1.4 },
+    { a: [-5, -4, H], b: [-6.4, -4, H], w: 2.6, form: [[-5, -5.4], [-6.4, -6.6], [-6.4, -1.4], [-5, -2.6]] },
+    { a: [-6.4, -4, H], b: [-12, -4, H], w: 2.6 },
+    { a: [-1, 2.62, H], b: [-1, 1.95, 0.2], w: 0.55, art: 'bohle', neben: 1 }, { a: [-1, -1.95, H], b: [-1, -2.62, H], w: 0.55, art: 'bohle', neben: 1 },
+  ] });
+// Bahn 3: am Hang, in Stufen nach unten; das Katapult wirft bis aufs Gruen
+export const B3 = plan({ id: 'wald3', name: 'Bahn 3', par: 5, saat: 151, tipp: 'Durch die Lücke links liegt der Löffel vom Katapult.', x: B1.welt(-19, 29)[0], z: B1.welt(-19, 29)[1], yaw: B1.MG.yaw - 0.18, su: 13, sv: 8, r: 10,
+  LOCH: [-9.2, -4.3, H],
+  LINIE: [[-8.3, 3], [-4, 3], [0.5, 3], [6.4, 3], [6.4, 0], [6.4, -3], [1, -3], [-3.5, -3], [-6.6, -3], [-9.2, -4.3]],
+  TEILE: [
+    { a: [-9.4, 3, 1.5], b: [-1, 3, 1.5], w: 1.4 }, { a: [-1, 3, 1.5], b: [2, 3, 0.9], w: 1.4 }, { a: [2, 3, 0.9], b: [5, 3, 0.9], w: 1.4 },
+    { a: [5, 3, 0.9], b: [7.8, 3, 0.9], w: 1.4, form: [[5, 1.6], [7.8, 1.6], [7.8, 3], [6.4, 4.4], [5, 4.4]] },
+    { a: [6.4, 1.6, 0.9], b: [6.4, -1.6, 0.9], w: 1.4 },
+    { a: [7.8, -3, 0.9], b: [5, -3, 0.9], w: 1.4, form: [[5, -1.6], [5, -4.4], [6.4, -4.4], [7.8, -3], [7.8, -1.6]] },
+    { a: [5, -3, 0.9], b: [2, -3, 0.9], w: 1.4 }, { a: [2, -3, 0.9], b: [-1, -3, H], w: 1.4 }, { a: [-1, -3, H], b: [-5, -3, H], w: 1.4 },
+    { a: [-5, -3, H], b: [-6.4, -3, H], w: 2.6, form: [[-5, -4.4], [-6.4, -5.6], [-6.4, -0.4], [-5, -1.6]] },
+    { a: [-6.4, -3, H], b: [-11, -3, H], w: 2.6 },
+    { a: [-4, 1.62, 1.5], b: [-4, 0.95, 1.46], w: 0.55, art: 'bohle', neben: 1 },
+  ] });
+export const PLAENE = [B1, B2, B3], { MG, welt, lokal, teil, TEICH, LINIE, TEILE, LOCH } = B1;
+// kein Gras unter Bahn und Teich; Teiche liegen in einer Mulde
+export const bedeckt = (x, z) => PLAENE.some(P => { const [u, v] = P.lokal(x, z); return Math.abs(u) < P.su && Math.abs(v) < P.sv && (!!P.teil(u, v, 0.42) || P.imTeich(u, v, 0.3)); });
+export function mulde(x, z) { for (const P of PLAENE) if (P.TEICH) { const [u, v] = P.lokal(x, z), T = P.TEICH, e = Math.hypot((u - T.u) / T.ru, (v - T.v) / T.rv); if (e < 1.12) return 0.75 * Math.min(1, (1.12 - e) * 3.5); } return 0; }
+export const teichstand = (x, z) => { for (const P of PLAENE) if (P.TEICH) { const [u, v] = P.lokal(x, z); if (P.imTeich(u, v, 0.6)) return P.MG.y + P.TEICH.y; } return 0; };

@@ -26,7 +26,7 @@ sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 4096); sun.s
 // Tageszeiten: Himmel oben/unten, Sonne, Licht, Nebel
 const ZEITEN = [
   { n: 'Morgen', top: '#4a8fcb', low: '#f3dcb8', sun: '#ffe9b8', si: 2.7, dir: [0.75, 0.5, 0.42], ht: '#cfe4ff', hb: '#6d7a45', hi: 1.75, fog: '#f1dfba', near: 30, far: 780, night: 0, cl: '#fff3dd' },
-  { n: 'Mittag', top: '#1d55a8', low: '#86bcd8', sun: '#ffe9bd', si: 3.9, dir: [0.68, 0.58, 0.44], ht: '#a9c8ea', hb: '#4c5a34', hi: 1.12, fog: '#8cc6da', near: 26, far: 430, night: 0, cl: '#ffffff' },
+  { n: 'Mittag', top: '#1d55a8', low: '#9dbfcb', sun: '#ffe9bd', si: 3.9, dir: [0.68, 0.58, 0.44], ht: '#a9c8ea', hb: '#4c5a34', hi: 1.25, fog: '#9ab5bd', near: 26, far: 430, night: 0, cl: '#ffffff' },
   { n: 'Abend', top: '#6a63a8', low: '#ffae6b', sun: '#ffb066', si: 2.9, dir: [-0.8, 0.34, 0.35], ht: '#d9b8d8', hb: '#6a5640', hi: 1.95, fog: '#eaa57c', near: 30, far: 720, night: 0.35, cl: '#ffc9a8' },
   { n: 'Nacht', top: '#081230', low: '#274575', sun: '#c9dcff', si: 1.15, dir: [-0.45, 0.7, -0.5], ht: '#6f92d8', hb: '#24384a', hi: 1.15, fog: '#263f6b', near: 20, far: 560, night: 1, cl: '#7186b4' },
 ].map(z => ({ ...z, top: new THREE.Color(z.top), low: new THREE.Color(z.low), sun: new THREE.Color(z.sun), ht: new THREE.Color(z.ht), hb: new THREE.Color(z.hb), fog: new THREE.Color(z.fog), cl: new THREE.Color(z.cl), dir: new THREE.Vector3(...z.dir).normalize() }));
@@ -164,7 +164,7 @@ async function wechseln(name, sag) {
     const f = mode === 'spiel' ? ball.p : blick; U.uBall.value.copy(ball.p); U.uCenter.value.set(f.x - Math.sin(yaw) * 5, f.z - Math.cos(yaw) * 5); const weit = K.SICHT > 1 && mode !== 'spiel';
     const R = mode === 'spiel' ? clamp(22 + dist * 2.2, 22, 55) : weit ? 190 : 75, sc = sun.shadow.camera; if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = weit ? 900 : 260; sc.updateProjectionMatrix(); }
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
-    W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an);
+    W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b);
     if (q < 0.8) { renderer.shadowMap.autoUpdate = false; bilder++; if (bilder % 2) renderer.shadowMap.needsUpdate = true; } // schwache Geraete: Schatten nur jedes zweite Bild
     if (spur.ruf) { audio?.[spur.ruf]?.(); spur.ruf = null; }
     audio?.update(ball.p, Math.hypot(ball.v.x, ball.v.z), ball.ground, jetzt.night, t); renderer.render(scene, camera);

@@ -10,21 +10,27 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 
 | Datei | Inhalt |
 |---|---|
-| `src/minigolf.js` | Minigolfbahn: Banden, Hindernisse, Abkürzungen, Haus, Deko, Tiere |
+| `src/minigolf.js` | Baukasten für Bahnen: Banden, Rasen, Teich, Schild, Tiere, Spielregeln |
+| `src/bahn1.js`, `src/bahnen.js` | Inhalt von Bahn 1 sowie Bahn 2 und 3 |
+| `src/muster.js` | Gemalte Oberflächen: Holz, Fels, Metall, Putz |
+| `src/pflanzen.js` | Gemaltes Gras, Blumen, Farn, Klee |
+| `src/requisiten.js` | Heu, Wagen, Wäsche, Rauch |
+| `src/tiere.js` | Reh, Hase, Gans, Huhn, Ente mit Bewegung |
+| `src/ballmode.js` | Hüte, Muster und Farben für den Ball |
 | `src/holzwerk.js` | Grobe Balken, Stümpfe, Felsen, Grasbüschel, Blumen |
-| `src/minigolfplan.js` | Grundriss der Bahn als reine Daten |
+| `src/minigolfplan.js` | Grundrisse der Bahnen als reine Daten |
 | `src/golf.js` | Zielen, Schlagen, Zählen, Einlochen |
 | `src/karte.js` | Höhen, Wege, Bach, Lichtungen, Hindernisse, Stege |
 | `src/bau.js` | Baukasten für Formen und Zeichentrick-Material |
 | `src/natur.js` | Gelände, Bäume, Gras, Wasser, Himmel |
-| `src/bauten.js` | Burg, Dorf, Mühle, Baumwipfelpfad |
+| `src/bauten.js` | Burg, Mühle, Baumwipfelpfad |
 | `src/leben.js` | Tiere, Feuer, Rauch, Klang |
 | `src/main.js` | Ballphysik, Kamera, Bedienung |
 
 Der Plan steht in [KONZEPT.md](KONZEPT.md).
 
 ## Karten
-- **Wald mit Minigolfbahn** (`src/waldwelt.js`): das aktuelle Spiel.
+- **Wald mit drei Minigolfbahnen** (`src/waldwelt.js`): das aktuelle Spiel.
 - **Neuschwanstein** (`src/alpen/`): zurückgestellt, nicht mehr im Menü. Nur noch über `?karte=alpen` erreichbar.
 
 Kartendaten © OpenStreetMap-Mitwirkende (ODbL) über Overture Maps. Höhendaten: Terrain Tiles (Mapzen; EU-DEM, SRTM). Bodenarten: ESA WorldCover.

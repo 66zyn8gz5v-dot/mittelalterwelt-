@@ -64,7 +64,7 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
   const um = (v, m, L) => folgt ? m + ((v - m) % L + L * 1.5) % L - L / 2 : v;
   const herd = [];
   const put = (make, x, z, sc, sp, shy) => { const T = make(); T.g.scale.setScalar(sc); T.g.position.set(x, 0, z); T.g.rotation.order = 'YXZ'; scene.add(T.g); herd.push({ T, g: T.g, hx: x, hz: z, a: R() * 6, t: R() * 5, go: 0, sp, shy, v: 0 }); };
-  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [46, 55]]) put(() => reh(x + z > 0 || x > 0), x, z, x < -45 ? 0.82 : 0.95, 6, 7);
+  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [70, 66]]) put(() => reh(x + z > 0 || x > 0), x, z, x < -45 ? 0.82 : 0.95, 6, 7);
   for (const [x, z] of [[5, 58], [-5, 66], [24, 69], [-36, 62], [-52, 34], [-50, -18], [38, 40], [-38, -58], [42, -52], [4, -50]]) put(hase, x, z, 1.15, 4, 4.5);
 
   flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt, K);

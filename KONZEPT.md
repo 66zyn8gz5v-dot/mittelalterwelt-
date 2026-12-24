@@ -3,18 +3,19 @@
 ## Aktueller Stand: Minigolf im Wald
 Entscheidung vom 24.12.2026: Neuschwanstein wird nicht mehr gebraucht. Stattdessen echte Minigolfbahnen mit Holzbanden, kleinen Hindernissen und viel Detail drumherum. Die Bahn selbst bleibt frei, die Umgebung ist voll.
 
-Bahn 1 „Durchs kleine Dorf“ (106 Einheiten, Par 8), drei Reihen mit zwei Kehren:
-1. Windmühle: Tunnel, den die Flügel zeitweise versperren, oder außen herum.
-2. Zwei halbe Stämme, dann Kehre mit Hügel.
-3. Bauernhaus mit eingerichteter Stube, der Ball passt unter dem Esstisch durch.
-4. Pendelnder Baumstamm, Drehkreuz, Fässchen.
-5. Rampe durch ein Burgtor mit Fallgitter, Loch im Burghof.
+Drei Bahnen liegen auf einer Karte mitten im Wald, jede in Sichtweite der anderen. Kein Dorf.
 
-Abkürzungen: schmale Holzgasse zum Eimer, der den Ball am Seil über Reihe zwei zieht. Schmaler Balken über den Teich, daneben liegt Wasser (ein Strafschlag).
+- **Bahn 1** (Par 8): Windmühle mit Tunnel, zwei halbe Stämme, Kehre mit Hügel, Waldarbeiterhütte mit eingerichteter Stube, Pendel, Drehkreuz, Fässchen, Burgtor mit Fallgitter. Abkürzungen: Holzgasse zum Eimer am Seil, schmaler Balken über den Teich.
+- **Bahn 2** (Par 5): Hügel, hohler Stamm, zwei Reihen Stampfer. Abkürzung: Floß über den Teich.
+- **Bahn 3** (Par 5): Hangbahn in Stufen, Schieber, Drehkreuz, Fässchen. Abkürzung: Katapult aufs Grün.
 
-Aussehen (Vorgabe vom 24.12.2026, Vorbild ist das Titelbild von „Golf With Your Friends“): wuchtige, gekerbte Holzbalken mit Schrauben und Seil, Baumstümpfe an den Ecken, klares Schachbrett im Rasen, große Felsen, dichte Grasbüschel, rote Blumen, normal große Tannen, blauer Himmel, rote Holzmühle als Kulisse. Start ist mittags. Lieber wenige große Dinge als viel Kleinkram.
+Aussehen (Vorgabe vom 24.12.2026, Vorbild ist das Titelbild von „Golf With Your Friends“): rustikal, matt, eher dunkel, nicht fröhlich bunt und nicht zu sauber. Gras sind weiche gemalte Büschel, keine Halme. Holz mittelbraun mit großen geschnitzten Schwüngen, Felsen dunkel und kantig mit Moos. Schilder sind ein schiefes Brett am Pfosten, darauf nur „Bahn 1“ und „Par 8“.
 
-Nächste Ideen: weitere Bahnen im selben Stil (Mühlenbach, Köhlerlager, Steinkreis, Burg), jede mit eigenem Thema und eigener Abkürzung.
+Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute an einem Gerät.
+
+Über den Banden liegt ein unsichtbarer Schutz, damit der Ball selten hinausfliegt. Draußen gibt es einen Strafschlag.
+
+Nächste Schritte: weitere Umgebungen (Eisberg, Höhle), im Menü schon als „kommt noch“ zu sehen. Texturen weiter verfeinern.
 
 Der Rest dieses Dokuments beschreibt die ältere Planung.
 
