@@ -2,11 +2,9 @@
 import * as THREE from 'three';
 import { rng, lerp, smooth, noise, clamp } from './karte.js';
 import { U, Bau, toon } from './bau.js';
+import { rauchsaeulen } from './requisiten.js';
+import { reh, hase, bewege } from './tiere.js';
 const R = rng(321);
-
-function hirsch() { const b = new Bau(R), c = '#a9683a'; b.ball(c, [0, 1.35, 0], [0.4, 0.45, 0.85]).ball('#f1dcb8', [0, 1.2, -0.72], [0.25, 0.28, 0.2]); for (const x of [-0.22, 0.22]) for (const z of [-0.5, 0.5]) b.cyl('#8a522c', [x, 0.5, z], 0.075, 1.1, [0, 0, 0], { n: 6, top: 1.3 }); for (let i = 0; i < 8; i++) b.ball('#f1dcb8', [(i % 2 ? 1 : -1) * 0.3, 1.5 + (i % 3) * 0.07, i * 0.13 - 0.5], 0.05, [0, 0, 0], 1);
-  const k = new Bau(R); k.cyl(c, [0, 0.35, 0.18], 0.17, 0.9, [0.45, 0, 0], { n: 8, top: 0.75 }).ball(c, [0, 0.85, 0.45], [0.2, 0.2, 0.32]).ball('#3b2418', [0, 0.82, 0.76], 0.07); for (const s of [-1, 1]) { k.ball('#1b1410', [s * 0.17, 0.92, 0.55], 0.045).ball(c, [s * 0.28, 1.02, 0.3], [0.16, 0.06, 0.09]).cyl('#e4cf9f', [s * 0.2, 1.35, 0.25], 0.035, 0.7, [-0.2, 0, -s * 0.4], { n: 5 }).cyl('#e4cf9f', [s * 0.4, 1.5, 0.25], 0.028, 0.4, [0.3, 0, -s * 1.1], { n: 5 }).cyl('#e4cf9f', [s * 0.33, 1.75, 0.2], 0.026, 0.4, [-0.4, 0, s * 0.2], { n: 5 }); } return [b, k, [0, 1.6, 0.6]]; }
-function hase() { const b = new Bau(R), c = '#b98d62'; b.ball(c, [0, 0.24, 0], [0.17, 0.19, 0.27]).ball('#ffffff', [0, 0.26, -0.27], 0.085); for (const s of [-1, 1]) b.ball(c, [s * 0.13, 0.1, -0.08], [0.07, 0.09, 0.17]); const k = new Bau(R); k.ball(c, [0, 0.06, 0.08], [0.13, 0.13, 0.15]).ball('#e88ab8', [0, 0.05, 0.225], 0.025); for (const s of [-1, 1]) k.ball(c, [s * 0.06, 0.3, 0], [0.04, 0.19, 0.03], [-0.25, 0, -s * 0.15]).ball('#1b1410', [s * 0.1, 0.09, 0.15], 0.025); return [b, k, [0, 0.36, 0.2]]; }
 
 const RAUSCH = `
 float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -64,17 +62,17 @@ function kleinkram(scene, mobile, alt, K) {
 // welt: { K, feuer, rauch, lampen, folgt }. Mit folgt wandern Tiere, Falter und Strahlen mit dem Ball durch die grosse Karte
 export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) {
   const um = (v, m, L) => folgt ? m + ((v - m) % L + L * 1.5) % L - L / 2 : v;
-  const mat = toon(), herd = [];
-  const put = (make, x, z, s, sp, jump, shy) => { const [b, k, o] = make(), g = new THREE.Group(), h = k.mesh(mat); h.position.set(...o); g.add(b.mesh(mat), h); g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); herd.push({ g, h, hx: x, hz: z, a: R() * 6, t: R() * 5, go: 0, sp, jump, shy, ph: 0 }); };
-  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [46, 55]]) put(hirsch, x, z, 1, 6, 0.9, 7);
-  for (const [x, z] of [[5, 58], [-5, 66], [24, 69], [-36, 62], [-52, 34], [-50, -18], [38, 40], [-38, -58], [42, -52], [4, -50]]) put(hase, x, z, 1.15, 4, 0.5, 4.5);
+  const herd = [];
+  const put = (make, x, z, sc, sp, shy) => { const T = make(); T.g.scale.setScalar(sc); T.g.position.set(x, 0, z); T.g.rotation.order = 'YXZ'; scene.add(T.g); herd.push({ T, g: T.g, hx: x, hz: z, a: R() * 6, t: R() * 5, go: 0, sp, shy, v: 0 }); };
+  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [46, 55]]) put(() => reh(x + z > 0 || x > 0), x, z, x < -45 ? 0.82 : 0.95, 6, 7);
+  for (const [x, z] of [[5, 58], [-5, 66], [24, 69], [-36, 62], [-52, 34], [-50, -18], [38, 40], [-38, -58], [42, -52], [4, -50]]) put(hase, x, z, 1.15, 4, 4.5);
 
   flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt, K);
   const lights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a45', 0, 16, 1.4); scene.add(l); return l; });
   feuer.lamps = []; lampen.forEach(([x, y, z]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd879' })); m.position.set(x, y, z); scene.add(m); feuer.lamps.push([x, y, z, 0.6]); });
 
   // Rauch
-  const NP = 9, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ color: '#f3f0ea', transparent: true, opacity: 0.55, depthWrite: false }), rauch.length * NP); smoke.frustumCulled = false; scene.add(smoke);
+rauchsaeulen(scene, rauch, mobile);
 
   // Schmetterlinge
   const nb = mobile ? 30 : 70, wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.07, .16, 0, -.13, .13, 0, .02, 0, 0, -.02, .13, 0, .02, .1, 0, .13, 0, 0, -.07, -.13, 0, .02, -.16, 0, -.13, 0, 0, -.02, -.1, 0, .13, -.13, 0, .02], 3));
@@ -101,15 +99,14 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
       const p = a.g.position, dx = p.x - ball.x, dz = p.z - ball.z, d = Math.hypot(dx, dz);
       if (d > 70) { a.g.visible = false; continue; } a.g.visible = true; a.t -= dt;
       const flee = d < a.shy; if (flee) { a.a = Math.atan2(dx, dz); a.go = 0.8; } else if (a.t < 0) { a.t = 2 + Math.random() * 5; a.go = Math.random() < 0.5 ? 1 + Math.random() : 0; a.a = Math.hypot(p.x - a.hx, p.z - a.hz) > 7 ? Math.atan2(a.hx - p.x, a.hz - p.z) : Math.random() * 6.28; }
-      if (a.go > 0) { a.go -= dt; const v = a.sp * (flee ? 1 : 0.35) * dt, nx = p.x + Math.sin(a.a) * v, nz = p.z + Math.cos(a.a) * v; if (K.streamDist(nx, nz) > 5 && !K.collidersNear(nx, nz).some(c => K.hit(c, { x: nx, y: p.y + 0.4, z: nz }, 0.4))) { p.x = nx; p.z = nz; } else a.a += 1.5; a.ph += dt * (flee ? 13 : 8); }
-      else a.ph = 0;
+      if (a.go > 0) { a.go -= dt; a.v += (a.sp * (flee ? 1 : 0.17) - a.v) * Math.min(1, dt * 4); const v = a.v * dt, nx = p.x + Math.sin(a.a) * v, nz = p.z + Math.cos(a.a) * v; if (K.streamDist(nx, nz) > 5 && !K.collidersNear(nx, nz).some(c => K.hit(c, { x: nx, y: p.y + 0.4, z: nz }, 0.4))) { p.x = nx; p.z = nz; } else a.a += 1.5; }
+      else a.v *= Math.exp(-dt * 6);
       let da = a.a - a.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); a.g.rotation.y += da * Math.min(1, dt * 7);
-      const j = Math.abs(Math.sin(a.ph)); p.y = K.height(p.x, p.z) + j * a.jump * (flee ? 1 : 0.4); a.g.rotation.x = -Math.cos(a.ph) * j * 0.25; a.h.rotation.x = a.go > 0 || flee ? 0 : (Math.sin(t * 0.5 + a.hx) > 0 ? 1.0 + Math.sin(t * 5) * 0.06 : Math.sin(t * 1.3 + a.hx) * 0.08); a.h.rotation.y = a.go > 0 ? 0 : Math.sin(t * 0.7 + a.hz) * 0.4;
+      p.y = K.height(p.x, p.z); bewege(a.T, dt, t, a.v, a.go > 0 || flee ? 0 : Math.sin(t * 0.4 + a.hx) > -0.2 ? 1 : 0, flee || d < a.shy * 1.7 ? 1 : 0, Math.sin(t * 0.7 + a.hz) * 0.6);
     }
     extra(dt, t, ball, cam, night); if (folgt) { const d = K.innen(ball.x, ball.z, ball.y) < 0.5; for (const m of draussen) m.visible = d; flies.visible = d && ball.y - K.height(ball.x, ball.z) < 9; rays.visible = d; pts.visible = d; }
     const near = [...feuer, ...(feuer.lamps || [])].map(f => [Math.hypot(f[0] - ball.x, f[1] - ball.y, f[2] - ball.z), f]).sort((a, b) => a[0] - b[0]);
     lights.forEach((l, i) => { const n = near[i]; if (n) { l.position.set(n[1][0], n[1][1] + 0.3, n[1][2]); l.intensity = smooth(26, 14, n[0]) === 0 && n[0] > 26 ? 0 : (5 + 13 * night) * Math.min(1, 0.25 + n[1][3] * 1.8) * (1 - smooth(14, 26, n[0])) * (0.82 + 0.3 * noise(t * 7 + i * 31, i * 5) + 0.12 * (noise(t * 19, i * 9) - 0.5)); l.position.x += (noise(t * 5, i) - 0.5) * 0.12; } });
-    rauch.forEach(([x, y, z], i) => { for (let k = 0; k < NP; k++) { const u = (t * 0.11 + k / NP + i * 0.13) % 1; o.position.set(x + u * u * 4 + Math.sin(u * 9 + i) * 0.3, y + u * 7, z + u * 1.4); o.rotation.set(u * 3, k, 0); o.scale.setScalar((0.35 + u * 2.1) * (1 - smooth(0.7, 1, u))); o.updateMatrix(); smoke.setMatrixAt(i * NP + k, o.matrix); } }); smoke.instanceMatrix.needsUpdate = true;
     fd.forEach(([x, z, p], i) => { const px = um(x, ball.x, 90) + Math.sin(t * 0.5 + p) * 3 + Math.sin(t * 1.7 + p) * 0.6, pz = um(z, ball.z, 90) + Math.cos(t * 0.4 + p * 2) * 3; o.position.set(px, (folgt ? K.groundAt(px, pz, ball.y + 3) : K.height(px, pz)) + 0.8 + Math.sin(t * 1.9 + p) * 0.35, pz); o.rotation.set(0, Math.sin(t * 0.5 + p) * 3, 0); o.scale.setScalar(night > 0.6 ? 0 : 1); o.updateMatrix(); flies.setMatrixAt(i, o.matrix); }); flies.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 14; i++) { const a = t * 0.07 + (i > 7 ? 2.4 : 0) + (i % 7) * 0.05, r = 85 + (i % 7) * 5 + (i > 7 ? 40 : 0); o.position.set((folgt ? ball.x : 0) + Math.cos(a) * r, (folgt ? ball.y + 45 : 78) + (i % 3) * 3 + Math.sin(t + i) * 1.4, (folgt ? ball.z : -30) + Math.sin(a) * r); o.rotation.set(0, -a + Math.PI, 0); o.scale.setScalar(1.1); o.updateMatrix(); birds.setMatrixAt(i, o.matrix); } birds.instanceMatrix.needsUpdate = true;
     // Strahlen kippen mit der Sonne und zeigen immer zur Kamera
@@ -120,7 +117,7 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
 
 // ---------- Klang: alles wird live erzeugt ----------
 export function sound(welt) { // welt() liefert die gerade gespielte Karte
-  const A = new (window.AudioContext || window.webkitAudioContext)(), out = A.createGain(); out.gain.value = 0.7; out.connect(A.destination);
+  let zug = null, zugG = null; const A = new (window.AudioContext || window.webkitAudioContext)(), out = A.createGain(); out.gain.value = 0.7; out.connect(A.destination);
   const buf = A.createBuffer(1, A.sampleRate * 3, A.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = l * 6; }
   const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = buf; s.loop = true; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(Math.random() * 2); return g.gain; };
   const wind = loop('lowpass', 420, 0.4), brook = loop('bandpass', 1300, 0.7), roll = loop('bandpass', 320, 1), fire = loop('highpass', 1800, 0.5);
@@ -129,6 +126,8 @@ export function sound(welt) { // welt() liefert die gerade gespielte Karte
   return {
     toggle() { on = !on; out.gain.setTargetAtTime(on ? 0.7 : 0, A.currentTime, 0.05); return on; },
     bump(v) { const t = A.currentTime, k = Math.min(0.5, v * 0.05); beep(420, 130, t, 0.11, k, 'triangle'); beep(1500, 700, t, 0.03, k * 0.4, 'square'); },
+    gans() { const t = A.currentTime; for (const [z, f] of [[0, 1], [0.2, 0.94], [0.46, 1.04]]) { beep(330 * f, 520 * f, t + z, 0.05, 0.10, 'sawtooth'); beep(520 * f, 380 * f, t + z + 0.05, 0.11, 0.13, 'sawtooth'); beep(1040 * f, 800 * f, t + z + 0.05, 0.1, 0.05, 'square'); } },
+    spannen(k) { const t = A.currentTime; if (!zug) { zug = A.createOscillator(); zugG = A.createGain(); zug.type = 'triangle'; zugG.gain.value = 0; zug.connect(zugG).connect(out); zug.start(); } zug.frequency.setTargetAtTime(130 + k * 330 + (k > 0.9 ? Math.sin(t * 70) * 14 : 0), t, 0.02); zugG.gain.setTargetAtTime(k ? 0.03 + k * 0.07 : 0, t, k ? 0.04 : 0.015); },
     schlag(k) { const t = A.currentTime; beep(900, 260, t, 0.07, 0.16 + k * 0.25, 'triangle'); beep(2600, 900, t, 0.025, 0.08 + k * 0.1, 'square'); },
     loch() { const t = A.currentTime; beep(300, 180, t, 0.12, 0.2, 'triangle'); [523, 659, 784, 1047].forEach((f, i) => beep(f, f * 0.995, t + 0.25 + i * 0.13, 0.4, 0.12, 'triangle')); },
     splash() { const t = A.currentTime; for (let i = 0; i < 6; i++) beep(300 + Math.random() * 500, 900 + Math.random() * 500, t + i * 0.04, 0.09, 0.07); },

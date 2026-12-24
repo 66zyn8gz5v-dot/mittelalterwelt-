@@ -1,9 +1,10 @@
 // Spielschleife: Ball, Kamera, Licht und Bedienung
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from './karte.js';
-import { U, toon } from './bau.js';
+import { U } from './bau.js';
 import { sound, spur } from './leben.js';
 import { golf } from './golf.js';
+import { figur, wahl, merke, vorschau, MUSTER, HUETE } from './ballmode.js';
 // Die Karten werden erst geladen, wenn man sie braucht
 const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js') }, welten = {};
 let W = null, K = null, scene = null;
@@ -20,12 +21,12 @@ function size() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, in
 addEventListener('resize', size); size();
 
 const sun = new THREE.DirectionalLight('#fff', 3), hemi = new THREE.HemisphereLight('#fff', '#484', 2);
-sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
+sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 4096); sun.shadow.radius = mobile ? 1.6 : 2.6; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
 
 // Tageszeiten: Himmel oben/unten, Sonne, Licht, Nebel
 const ZEITEN = [
   { n: 'Morgen', top: '#4a8fcb', low: '#f3dcb8', sun: '#ffe9b8', si: 2.7, dir: [0.75, 0.5, 0.42], ht: '#cfe4ff', hb: '#6d7a45', hi: 1.75, fog: '#f1dfba', near: 30, far: 780, night: 0, cl: '#fff3dd' },
-  { n: 'Mittag', top: '#1450b4', low: '#79bfe6', sun: '#fff0c4', si: 3.7, dir: [0.62, 0.72, 0.4], ht: '#bcdcff', hb: '#5f7038', hi: 1.5, fog: '#8cc6da', near: 26, far: 430, night: 0, cl: '#ffffff' },
+  { n: 'Mittag', top: '#1d55a8', low: '#86bcd8', sun: '#ffe9bd', si: 3.9, dir: [0.68, 0.58, 0.44], ht: '#a9c8ea', hb: '#4c5a34', hi: 1.12, fog: '#8cc6da', near: 26, far: 430, night: 0, cl: '#ffffff' },
   { n: 'Abend', top: '#6a63a8', low: '#ffae6b', sun: '#ffb066', si: 2.9, dir: [-0.8, 0.34, 0.35], ht: '#d9b8d8', hb: '#6a5640', hi: 1.95, fog: '#eaa57c', near: 30, far: 720, night: 0.35, cl: '#ffc9a8' },
   { n: 'Nacht', top: '#081230', low: '#274575', sun: '#c9dcff', si: 1.15, dir: [-0.45, 0.7, -0.5], ht: '#6f92d8', hb: '#24384a', hi: 1.15, fog: '#263f6b', near: 20, far: 560, night: 1, cl: '#7186b4' },
 ].map(z => ({ ...z, top: new THREE.Color(z.top), low: new THREE.Color(z.low), sun: new THREE.Color(z.sun), ht: new THREE.Color(z.ht), hb: new THREE.Color(z.hb), fog: new THREE.Color(z.fog), cl: new THREE.Color(z.cl), dir: new THREE.Vector3(...z.dir).normalize() }));
@@ -40,14 +41,12 @@ function licht(k) {
 
 // ---- Ball ----
 const RAD = 0.13, ball = { p: new THREE.Vector3(), v: new THREE.Vector3(), ground: false, wet: false }, spin = new THREE.Quaternion();
-let ballMesh, schatten; const hoch = new THREE.Vector3(0, 1, 0), neig = new THREE.Vector3(0, 1, 0);
+let ballMesh, fig, schatten; const andere = []; const hoch = new THREE.Vector3(0, 1, 0), neig = new THREE.Vector3(0, 1, 0);
 function kontakt() { const { p } = ball, g = K.groundAt(p.x, p.z, p.y - RAD), e = 0.1; let gx = (K.groundAt(p.x + e, p.z, g + 0.1) - K.groundAt(p.x - e, p.z, g + 0.1)) / (2 * e), gz = (K.groundAt(p.x, p.z + e, g + 0.1) - K.groundAt(p.x, p.z - e, g + 0.1)) / (2 * e); if (Math.abs(gx) > 1.6 || Math.abs(gz) > 1.6) gx = gz = 0; neig.set(-gx, 1, -gz).normalize(); const h = p.y - g - RAD / neig.y; schatten.position.set(p.x, g, p.z).addScaledVector(neig, 0.008); schatten.quaternion.setFromUnitVectors(hoch, neig); schatten.material.uniforms.k.value = 1 - smooth(0, 0.7, h); schatten.visible = !ball.wet && h < 0.7; }
 function makeBall() {
-  const g = new THREE.SphereGeometry(RAD, 48, 32), p = g.attributes.position, v = new THREE.Vector3(), dots = [], c = []; const n = 150; for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, a = i * 2.39996, r = Math.sqrt(1 - y * y); dots.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); }
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let m = 0; for (const d of dots) m = Math.max(m, v.dot(d)); const k = smooth(0.9945, 0.9985, m), red = Math.abs(v.y) < 0.13; const col = new THREE.Color(red ? '#d8402d' : '#fffdf4').multiplyScalar(1 - k * 0.2); c.push(col.r, col.g, col.b); v.multiplyScalar(RAD * (1 - k * 0.03)); p.setXYZ(i, v.x, v.y, v.z); }
   // weicher Kontaktschatten, damit der Ball sichtbar aufliegt
   schatten = new THREE.Mesh(new THREE.CircleGeometry(RAD * 1.5, 28).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.05, .06, .03, smoothstep(1., .15, length(u)) * .55 * k); }' }));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); ballMesh = new THREE.Mesh(g, toon({}, { see: false })); ballMesh.castShadow = true;
+  fig = figur(RAD, wahl); ballMesh = fig.g;
 }
 const keys = {}, stick = { x: 0, y: 0 }; let yaw = 0, pitch = 0.3, dist = 2.3, shown = 2.3, mode = 'titel', audio = null, jump = false, idle = 0;
 const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), nrm = new THREE.Vector3();
@@ -97,7 +96,7 @@ function kamera(dt, t) {
 }
 
 // ---- Bedienung ----
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code) && mode === 'spiel' && e.target.tagName !== 'BUTTON') e.preventDefault(); keys[e.code] = true; if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { if (G.an) G.halten(); else jump = true; } if (e.code === 'KeyR' && !e.repeat && G.an) G.zurueck(true); if (e.code === 'Escape') { orteAuf(false); bahnenAuf(false); G.abbrechen(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code) && mode === 'spiel' && !/BUTTON|INPUT/.test(e.target.tagName)) e.preventDefault(); if (e.target.tagName === 'INPUT' || !$('wahl').hidden) { if (e.code === 'Escape') $('wahl').hidden = true; return; } keys[e.code] = true; if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { if (G.an) G.halten(); else jump = true; } if (e.code === 'KeyR' && !e.repeat && G.an) G.zurueck(true); if (e.code === 'Escape') { orteAuf(false); bahnenAuf(false); G.abbrechen(); } });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') G.los(yaw); }); addEventListener('blur', () => { if (G.laden) G.abbrechen(); for (const k in keys) keys[k] = false; });
 const ptr = new Map(); let pinch = 0;
 canvas.addEventListener('pointerdown', e => { if (mode !== 'spiel') return; orteAuf(false); bahnenAuf(false); canvas.setPointerCapture(e.pointerId); zielYaw = null; const move = !G.an && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...ptr.values()].some(p => p.move); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, move }); if (move) { $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; } pinch = 0; });
@@ -114,17 +113,27 @@ $('b-ton').onclick = () => { const a = audio ? audio.toggle() : false; $('b-ton'
 // ---- Golf-Bedienung ----
 const sk = $('b-schlag'); sk.addEventListener('pointerdown', e => { e.preventDefault(); sk.setPointerCapture(e.pointerId); G.halten(); }); sk.addEventListener('pointerup', e => { const r = sk.getBoundingClientRect(); e.clientY < r.top - 45 || e.clientX < r.left - 45 || e.clientX > r.right + 45 ? G.abbrechen() : G.los(yaw); }); sk.addEventListener('pointercancel', () => G.abbrechen()); sk.addEventListener('contextmenu', e => e.preventDefault());
 sk.addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); G.halten(); } }); sk.addEventListener('keyup', e => { if (e.code === 'Enter') G.los(yaw); });
-$('g-zurueck').onclick = () => { G.zurueck(true); canvas.focus(); }; $('g-raus').onclick = $('g-frei').onclick = () => { golfEnde(); canvas.focus(); }; $('g-nochmal').onclick = () => golfStart(G.b); $('g-weiter').onclick = () => golfStart(W.bahnen[(W.bahnen.indexOf(G.b) + 1) % W.bahnen.length]);
-function golfStart(b) { $('g-weiter').hidden = W.bahnen.length < 2; orteAuf(false); bahnenAuf(false); G.start(W, b); scene.add(G.pfeil); pitch = 0.32; dist = Math.max(dist, 4.2); $('b-sprung').hidden = true; canvas.focus(); }
-function golfEnde() { G.ende(); $('b-sprung').hidden = !touch; }
-function bahnenAuf(a) { if (a) orteAuf(false); $('bahnen').hidden = !a; $('b-golf').setAttribute('aria-expanded', a); if (!a) return; $('bahnen').textContent = ''; for (const [i, b] of W.bahnen.entries()) { const k = document.createElement('button'), w = G.bestwert(b.id); k.textContent = `${i + 1}. ${b.name}`; const s = document.createElement('small'); s.textContent = `Par ${b.par}, ${b.laenge} m` + (w ? `, Bestwert ${w}` : ''); k.append(s); k.onclick = () => golfStart(b); $('bahnen').append(k); } }
+$('g-zurueck').onclick = () => { G.zurueck(true); canvas.focus(); }; $('g-raus').onclick = $('g-frei').onclick = () => { golfEnde(); canvas.focus(); }; $('g-nochmal').onclick = () => { if (runde) { runde.leute.forEach(s => { s.summe -= s.schlaege; }); runde.bahnen--; } golfStart(G.b); }; $('g-weiter').onclick = () => golfStart(W.bahnen[(W.bahnen.indexOf(G.b) + 1) % W.bahnen.length]);
+// ---- Gegeneinander: jeder hat seinen Ball, die der anderen liegen sichtbar auf der Bahn ----
+G.sprung = () => { snap = true; }; G.wechsel = r => { const s = r.leute[r.dran]; fig.zieh(s); r.leute.forEach((x, i) => { const f = andere[i] ||= figur(RAD, x); f.zieh(x); f.g.visible = i !== r.dran && !!x.p && !x.fertig; if (x.p) f.g.position.copy(x.p); scene.add(f.g); }); for (let i = r.leute.length; i < andere.length; i++) andere[i].g.visible = false; };
+const FARBE = ['#d8402d', '#3b78d0', '#e0a324', '#4a9b52']; let leute = [], jetztDran = 0, runde = null, danach = null;
+function wahlAuf(gegen, dann) { danach = dann; orteAuf(false); bahnenAuf(false); jetztDran = 0; if (gegen && !leute.length) leute = [{ name: 'Rot', ...wahl }, { name: 'Blau', muster: 1, hut: 1 }].map((s, i) => ({ ...s, farbe: FARBE[i] })); $('w-titel').textContent = gegen ? 'Gegeneinander' : 'Dein Ball'; $('w-los').textContent = gegen ? 'Los geht’s' : 'Fertig'; $('w-zu').hidden = !gegen; $('w-leute').hidden = !gegen; $('wahl').dataset.gegen = gegen ? 1 : ''; malWahl(); $('wahl').hidden = false; $('w-los').focus({ preventScroll: true }); }
+function malWahl() { const gegen = !!$('wahl').dataset.gegen, ich = gegen ? leute[jetztDran] : { ...wahl }, bild = vorschau();
+  for (const [art, L] of [['hut', HUETE], ['muster', MUSTER]]) { const E = $('w-' + art); E.textContent = ''; L.forEach(([n], i) => { const b = document.createElement('button'), m = document.createElement('img'); m.src = bild[art][i]; m.alt = ''; b.append(m, n); b.setAttribute('aria-pressed', ich[art] === i); b.onclick = () => { ich[art] = i; if (!gegen) { merke(ich); if (!G.runde) fig.zieh(wahl); } for (const [k, c] of [...E.children].entries()) c.setAttribute('aria-pressed', k === i); }; E.append(b); }); }
+  if (!gegen) return; const E = $('w-leute'); E.textContent = ''; leute.forEach((s, i) => { const d = document.createElement('div'), n = document.createElement('input'); d.style.setProperty('--f', s.farbe); d.className = i === jetztDran ? 'jetzt' : ''; n.value = s.name; n.maxLength = 12; n.setAttribute('aria-label', `Name Spieler ${i + 1}`); n.onfocus = () => { if (jetztDran !== i) { jetztDran = i; malWahl(); $('w-leute').children[i].querySelector('input').focus(); } }; n.oninput = () => { s.name = n.value.trim() || `Spieler ${i + 1}`; }; d.append(n); if (leute.length > 2) { const x = document.createElement('button'); x.textContent = '✕'; x.setAttribute('aria-label', `${s.name} entfernen`); x.onclick = () => { leute.splice(i, 1); leute.forEach((q, k) => { q.farbe = FARBE[k]; }); jetztDran = 0; malWahl(); }; d.append(x); } E.append(d); });
+  if (leute.length < 4) { const p = document.createElement('button'); p.textContent = '+ Mitspieler'; p.onclick = () => { const i = leute.length; leute.push({ name: ['Rot', 'Blau', 'Gelb', 'Grün'].find(n => !leute.some(s => s.name === n)) || `Spieler ${i + 1}`, muster: [0, 1, 5, 6][i], hut: [0, 1, 2, 4][i], farbe: FARBE[i] }); jetztDran = i; malWahl(); }; E.append(p); } }
+$('w-zu').onclick = () => { $('wahl').hidden = true; }; $('w-los').onclick = () => { $('wahl').hidden = true; danach?.(); };
+$('b-ball').onclick = $('b-ball2').onclick = () => wahlAuf(false, () => { if (mode === 'spiel') canvas.focus(); }); $('b-gegen').onclick = () => wahlAuf(true, () => { runde = { leute: leute.map(s => ({ ...s, summe: 0 })), dran: 0, bahnen: 0 }; los(START, true); });
+function golfStart(b, r = runde) { $('g-weiter').hidden = W.bahnen.length < 2; orteAuf(false); bahnenAuf(false); G.start(W, b, r); scene.add(G.pfeil); pitch = 0.32; dist = Math.max(dist, 4.2); $('b-sprung').hidden = true; canvas.focus(); }
+function golfEnde() { G.ende(); runde = null; G.runde = null; andere.forEach(f => { f.g.visible = false; }); fig.zieh(wahl); $('b-sprung').hidden = !touch; }
+function bahnenAuf(a) { if (a) orteAuf(false); $('bahnen').hidden = !a; $('b-golf').setAttribute('aria-expanded', a); if (!a) return; $('bahnen').textContent = ''; for (const [i, b] of W.bahnen.entries()) { const k = document.createElement('button'), w = G.bestwert(b.id); k.textContent = `${i + 1}. ${b.name}`; const s = document.createElement('small'); s.textContent = `Par ${b.par}, ${b.laenge} m` + (w ? `, Bestwert ${w}` : ''); k.append(s); k.onclick = () => { if (runde) runde.leute.forEach(s => { s.summe = 0; }), runde.bahnen = 0; golfStart(b); }; $('bahnen').append(k); } }
 $('b-golf').onclick = () => bahnenAuf($('bahnen').hidden);
 let ziele = [];
 function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l, i) => ({ name: `Lichtung ${i + 1}: ${l.name}`, x: l.a[0], z: l.a[1], yaw: Math.atan2(l.a[0] - l.b[0], l.a[1] - l.b[1]), r: 12 }))]; $('orte').textContent = '';
   const knopf = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('orte').append(b); return b; };
   for (const o of ziele) knopf(o.name, () => { reise(o); orteAuf(false); canvas.focus(); }); }
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
-async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
+async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
 $('b-los').onclick = () => los(START, true); $('b-frei').onclick = () => los(START);
 
 // ---- Karten laden und wechseln ----
@@ -148,7 +157,7 @@ async function wechseln(name, sag) {
   function loop(now) {
     requestAnimationFrame(loop); if (laedt) { last = now; return; }
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; U.uTime.value = t;
-    if (mode === 'spiel') { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ballMesh.position.copy(ball.p); ballMesh.quaternion.copy(spin); kontakt(); spur.v = Math.hypot(ball.v.x, ball.v.z); spur.ground = ball.ground; spur.wet = ball.wet;
+    if (mode === 'spiel') { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ballMesh.position.copy(ball.p); fig.kugel.quaternion.copy(spin); if (G.laden) { const k = G.kraft, z = k * k * 0.012; q1.setFromAxisAngle(e1.set(Math.cos(yaw), 0, -Math.sin(yaw)), dt * (2 + k * 26)); spin.premultiply(q1).normalize(); ballMesh.position.x += Math.sin(yaw) * k * 0.14 + (Math.random() - 0.5) * z; ballMesh.position.z += Math.cos(yaw) * k * 0.14 + (Math.random() - 0.5) * z; } fig.bild(dt, ball.v, yaw); kontakt(); spur.v = Math.hypot(ball.v.x, ball.v.z); spur.ground = ball.ground; spur.wet = ball.wet;
       if (++n % 30 === 0 && !G.an) for (const o of ziele) if (!o.r && Math.hypot(ball.p.x - o.x, ball.p.z - o.z) < 7 && (!o.y || Math.abs(ball.p.y - o.y) < 9) && letzter !== o.name) { letzter = o.name; zeige(o.name); break; } }
     kamera(dt, t); licht(Math.min(1, dt * 1.6));
     const f = mode === 'spiel' ? ball.p : blick; U.uBall.value.copy(ball.p); U.uCenter.value.set(f.x - Math.sin(yaw) * 5, f.z - Math.cos(yaw) * 5); const weit = K.SICHT > 1 && mode !== 'spiel';
@@ -156,10 +165,11 @@ async function wechseln(name, sag) {
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
     W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an);
     if (q < 0.8) { renderer.shadowMap.autoUpdate = false; bilder++; if (bilder % 2) renderer.shadowMap.needsUpdate = true; } // schwache Geraete: Schatten nur jedes zweite Bild
+    if (spur.ruf) { audio?.[spur.ruf]?.(); spur.ruf = null; }
     audio?.update(ball.p, Math.hypot(ball.v.x, ball.v.z), ball.ground, jetzt.night, t); renderer.render(scene, camera);
     // zu langsame Geraete bekommen weniger Gras und eine groebere Aufloesung
     slow = slow * 0.97 + raw * 0.03; if (t > 4 && slow > 0.027 && q > 0.45) { q -= 0.18; W.setGrass(q); ratio = Math.max(0.8, ratio * 0.84); size(); slow = 0.018; }
   }
-  $('b-los').disabled = false; $('b-los').textContent = 'Golf spielen'; $('b-frei').disabled = false; requestAnimationFrame(loop);
+  $('b-los').disabled = false; $('b-los').textContent = 'Golf spielen'; $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = false; requestAnimationFrame(loop);
   window.welt = { G, golfStart, THREE, RAD, ball, reise, renderer, camera, wechseln, get scene() { return scene; }, get K() { return K; }, get W() { return W; }, titel: a => { mode = a ? 'titel' : 'spiel'; }, set: o => { if (o.yaw !== undefined) yaw = o.yaw; if (o.pitch !== undefined) pitch = o.pitch; if (o.dist) dist = shown = o.dist; if (o.zeit !== undefined) { zeit = o.zeit; $('zeit').textContent = ZEITEN[zeit].n; licht(1); } if (o.keys) Object.assign(keys, o.keys); snap = true; }, step };
 })().catch(e => { console.error(e); $('b-los').textContent = 'Die Welt konnte nicht geladen werden'; });

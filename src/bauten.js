@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import * as K from './karte.js';
 import { U, Bau, toon, patch, laubBild, laubKugel, efeuBlatt } from './bau.js';
 
+import { felsblock } from './holzwerk.js';
+import { heuballen, leiterwagen, heuMaterial } from './requisiten.js';
 const STONE = ['#a9a196', '#b7ae9f', '#968e84', '#c2b8a6'], WOOD = '#8a5a34', DARKW = '#5e3b22', ROOF = '#b5452f', BLUE = '#39568c';
 const R = K.rng(99), pick = a => a[Math.floor(R() * a.length)];
-const TUCH = new Bau(R), B = new Bau(R), GLOW = new Bau(R), FLAG = new Bau(R), LAUB = new Bau(R), GLUT = new Bau(R); LAUB.weiss = true;
+const TUCH = new Bau(R), B = new Bau(R), GLOW = new Bau(R), FLAG = new Bau(R), LAUB = new Bau(R), GLUT = new Bau(R), HE = new Bau(R); LAUB.weiss = true;
 export const feuer = [], rauch = [], drehend = [], lampen = [], schwingend = [], brunnen = [];
 
 // ---- Bausteine ----
@@ -58,17 +60,20 @@ function steg(a, b, w, { pfosten = true, gelaender = false, boden = 0 } = {}) { 
 }
 function fass(x, z, s = 1, y = 0) { B.cyl('#9a6638', [x, y + 0.27 * s, z], 0.42 * s, 0.55 * s, [3.1416, 0, 0], { n: 12, top: 0.86 }).cyl('#9a6638', [x, y + 0.8 * s, z], 0.42 * s, 0.55 * s, [0, 0, 0], { n: 12, top: 0.86 }); for (const h of [0.2, 0.54, 0.88]) B.cyl('#55504b', [x, y + h * s, z], (h === 0.54 ? 0.44 : 0.41) * s, 0.07 * s, [0, 0, 0], { n: 12, top: 1 }); B.cyl('#7d5230', [x, y + 1.08 * s, z], 0.33 * s, 0.03, [0, 0, 0], { n: 12 }); B.solidCyl(x, z, 0.43 * s, y, y + 1.08 * s); }
 function kiste(x, z, s, yaw = 0, y = 0) { B.box('#b07c47', [x, y + s / 2, z], [s, s, s], [0, yaw, 0]); const c = Math.cos(yaw), n = Math.sin(yaw); for (const o of [0.08, 0.92]) B.box(WOOD, [x, y + s * o, z], [s * 1.06, s * 0.13, s * 1.06], [0, yaw, 0]); B.solidBox(x, z, s * 0.53, s * 0.53, y, y + s, yaw); }
-function heu(x, z, yaw = 0) { B.cyl('#e0b84c', [x, 0.7, z], 0.75, 1.3, [0, yaw, 1.571], { n: 14, top: 1 }).cyl('#c99a35', [x, 0.7, z], 0.5, 1.33, [0, yaw, 1.571], { n: 12, top: 1 }).cyl('#eccd6c', [x, 0.7, z], 0.25, 1.36, [0, yaw, 1.571], { n: 10, top: 1 }); B.solidBox(x, z, 0.65, 0.7, 0, 1.4, yaw); }
+let BALLEN; function heu(x, z, yaw = 0) { BALLEN ||= heuballen(); HE.at(...B.o, B.yaw).add(BALLEN, '#fff', [x, 0.68, z], [1, 1, 1], [R() * 6, yaw, 0], 0.05); B.solidBox(x, z, 0.65, 0.7, 0, 1.4, yaw); }
 const prism = (() => { const s = new THREE.Shape([new THREE.Vector2(-0.5, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0, 1)]); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5); })();
 function dach(y, w, h, d, col) { // Satteldach mit Schindelreihen, First entlang z
   B.add(prism, '#6a4429', [0, y, 0], [w * 0.96, h * 0.96, d * 0.97]);
-  const L = Math.hypot(w / 2, h), a = Math.atan2(h, w / 2), n = Math.ceil(L / 0.5);
-  for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const t = (i + 0.35) / n; for (let k = 0; k < 4; k++) B.box(col, [s * (w / 2) * (1 - t) * 1.06, y + h * t + 0.05, (k - 1.5) * d / 4 * 1.05], [L / n * 1.3, 0.13, d / 4 * 1.045], [0, 0, -s * a + s * 0.09], 0.13); }
+  // Giebel mit senkrechten Brettern, dunkle Streben
+  for (const s of [-1, 1]) { const m = Math.round(w / 0.34); for (let i = 0; i < m; i++) { const q = (i + 0.5) / m * 2 - 1, H = h * 0.95 * (1 - Math.abs(q)); if (H > 0.12) B.box(i % 3 ? '#9a6a40' : '#8a5c36', [q * w * 0.47, y + H / 2, s * d * 0.487], [w * 0.95 / m * 0.95, H, 0.09], [0, 0, 0], 0.09); } B.box(DARKW, [0, y + h * 0.42, s * d * 0.5], [w * 0.55, 0.2, 0.14]).box(DARKW, [0, y + h * 0.45, s * d * 0.503], [0.2, h * 0.9, 0.14]); }
+  const L = Math.hypot(w / 2, h), a = Math.atan2(h, w / 2), n = Math.ceil(L / 0.42), sp = Math.round(d / 0.46), sack = Math.min(0.22, d * 0.022);
+  for (const s of [-1, 1]) { for (let i = 0; i < n; i++) { const t = (i + 0.3) / n; for (let k = 0; k < sp; k++) { const q = (k + 0.5 + (i % 2) * 0.5) / sp - 0.5, z = q * d * 1.05; if (Math.abs(z) > d * 0.53) continue; B.box(col, [s * (w / 2) * (1 - t) * 1.06, y + h * t + 0.06 - sack * Math.cos(q * PI) + (R() - 0.5) * 0.035, z], [L / n * 1.42, 0.075, d * 1.05 / sp * 0.95], [0, (R() - 0.5) * 0.07, -s * a + s * (0.1 + (R() - 0.5) * 0.05)], R() < 0.07 ? 0.3 : 0.13); } } for (const e of [-1, 1]) B.box('#7a4f2f', [s * w * 0.265, y + h * 0.5 - 0.06, e * d * 0.532], [L * 1.08, 0.24, 0.12], [0, 0, -s * a]); }
   B.cyl(DARKW, [0, y + h + 0.05, 0], 0.15, d * 1.08, [1.571, 0, 0], { n: 6, top: 1 });
 }
+const PI = Math.PI, MAUER = [31, 32, 33, 34].map(i => felsblock(i, 3, true));
 function haus(x, z, yaw, w, d, col = ROOF, stock = 2) {
   B.at(x, K.height(x, z) - 0.1, z, yaw); const h = stock * 2.9;
-  B.box('#8b8378', [0, 0.35, 0], [w + 0.3, 1.5, d + 0.3]);
+  B.box('#8b8378', [0, 0.35, 0], [w + 0.1, 1.4, d + 0.1]); for (const q of [-1, 1]) for (let r = 0; r < 3; r++) { for (const [len, x] of [[w, 0], [d, 1]]) { const m = Math.round(len / 0.62); for (let i = 0; i <= m; i++) { const o = ((i + (r % 2) * 0.5) / m - 0.5) * (len + 0.1); if (Math.abs(o) > len / 2 + 0.12) continue; B.add(MAUER[(i * 3 + r * 5) % 4], pick(STONE), x ? [q * (w / 2 + 0.08), 0.02 + r * 0.38, o] : [o, 0.02 + r * 0.38, q * (d / 2 + 0.08)], x ? [0.2, 0.23, 0.36] : [0.36, 0.23, 0.2], [0, 0, 0], 0.1); } } }
   B.box('#f3e4c3', [0, h / 2 + 0.9, 0], [w, h, d], [0, 0, 0], 0.03);
   if (stock > 1) B.box('#f3e4c3', [0, 0.9 + h * 0.76, 0], [w + 0.7, h * 0.48, d + 0.7], [0, 0, 0], 0.03);
   for (let s = 0; s < stock; s++) { const o = s ? 0.36 : 0.02, y0 = 0.9 + s * 2.9, W = w / 2 + o, D = d / 2 + o;
@@ -203,7 +208,7 @@ function dorf() {
   B.at(78, K.height(78, 44), 44); ziehbrunnen(0, 0);
   fass(4, -4); fass(4.9, -4.6, 0.8); kiste(-5, 3, 1.1, 0.5); heu(6, 5, 0.7); fackel(-3, 1.6, -5); fackel(5, 1.6, 2);
   // Heuwagen
-  B.at(70, K.height(70, 45), 45, 0.4).box('#a87342', [0, 1, 0], [1.9, 0.18, 3.4]); for (const s of [-1, 1]) { B.box(WOOD, [s * 0.95, 1.3, 0], [0.12, 0.6, 3.4]); for (const z of [-1, 1]) { B.cyl(DARKW, [s * 1.12, 0.65, z], 0.68, 0.14, [0, 0, 1.571], { n: 14, top: 1 }).cyl('#b07c47', [s * 1.15, 0.65, z], 0.48, 0.16, [0, 0, 1.571], { n: 14, top: 1 }).cyl(DARKW, [s * 1.18, 0.65, z], 0.16, 0.2, [0, 0, 1.571], { n: 8, top: 1 }); } } for (let i = 0; i < 9; i++) B.ball('#e0b84c', [(i % 3 - 1) * 0.5, 1.55 + (i % 2) * 0.3, (Math.floor(i / 3) - 1) * 0.95], [0.6, 0.45, 0.65], [0, i, 0], 1); B.solidBox(0, 0, 1.1, 1.7, 0.5, 1.9);
+  { class Gross extends Bau {} void Gross; const g = new Bau(R), h = new Bau(R), [x, z] = [70, 45], y = K.height(x, z); leiterwagen(g, h); g.solidBox; const kopie = (von, nach) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(von.pos, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(von.nor, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(von.uv, 2)); q.setAttribute('color', new THREE.Float32BufferAttribute(von.col, 3)); nach.at(x, y, z, 0.4).add(q, '#fff', [0, 0, 0], [1.35, 1.35, 1.35], [0, 0, 0], 0); }; kopie(g, B); kopie(h, HE); B.solidBox(0, 0, 1.75, 1.05, 0, 2.4); }
   // Zaun
   for (let i = 0; i < 26; i++) { const a = -0.5 + i * 0.12, x = 78 + Math.cos(a) * 19, z = 46 + Math.sin(a) * 17, y = K.height(x, z); B.at(x, y, z, -a).cyl(WOOD, [0, 0.4, 0], 0.09, 1.3, [0, 0, 0], { n: 6 }); for (const h of [0.45, 0.85]) B.box('#a87342', [0, h, 1.1], [0.07, 0.13, 2.4]); }
 }
@@ -245,6 +250,7 @@ export function buildings(scene) {
   K.LICHTUNGEN.forEach((l, i) => { if (!i) return; /* dort steht die Minigolfbahn mit eigenem Schild */ const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], L = Math.hypot(dx, dz), x = l.a[0] - dz / L * 4.5 - dx / L * 5, z = l.a[1] + dx / L * 4.5 - dz / L * 5; schild(scene, x, z, Math.atan2(-dx, -dz), `${i + 1}. ${l.name}`); });
   schild(scene, 2.6, 57, 0, 'Zur Burg'); schild(scene, 2.4, 27, 0, 'Bachbrücke'); schild(scene, -10.5, 41, 0, 'Wipfelpfad');
   const bau = B.mesh(toon({ side: THREE.DoubleSide })); bau.name = 'bau'; scene.add(bau);
+  scene.add(HE.mesh(heuMaterial()));
   scene.add(TUCH.mesh(toon({ side: THREE.DoubleSide }, { vert: 'float tw = 1. - uv.y; float tp = uTime * 1.7 + position.x * 1.9; transformed.z += (.10 + sin(tp - tw * 4.) * .13 + sin(uTime * 3.1 + position.x * 4. - tw * 7.) * .05) * tw; transformed.x += sin(tp * .7) * .06 * tw;' })));
   const laubVert = { vert: 'float lb = step(.02, uv.x); float lw = uTime * 2.2 + position.x * 2.1 + position.z * 1.7 + position.y * 1.3; float boe = .5 + .5 * sin(uTime * .5 + position.x * .12); transformed += normal * lb * (sin(lw) * .035 + .03) * (.4 + boe) + vec3(0., sin(lw * 1.3) * .025, 0.) * lb;' };
   const laub = LAUB.mesh(toon({ side: THREE.DoubleSide, map: laubBild(), alphaTest: 0.45 }, laubVert)); laub.customDepthMaterial = patch(new THREE.MeshDepthMaterial({ map: laubBild(), alphaTest: 0.45, side: THREE.DoubleSide }), { ...laubVert, see: false }); scene.add(laub);

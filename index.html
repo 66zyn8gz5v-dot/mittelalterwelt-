@@ -13,6 +13,7 @@
 <div id="ortsname" aria-live="polite"></div>
 <nav id="leiste" hidden>
   <button id="b-golf" aria-expanded="false" aria-controls="bahnen">Golfbahnen</button>
+  <button id="b-ball2">Ball</button>
   <button id="b-orte" aria-expanded="false" aria-controls="orte">Orte</button>
   <button id="b-zeit">Tageszeit: <span id="zeit">Morgen</span></button>
   <button id="b-ton" aria-pressed="true">Ton an</button>
@@ -21,12 +22,21 @@
 <div id="bahnen" hidden></div>
 <section id="golf" aria-label="Golf" hidden>
   <div id="g-tafel"><b id="g-name"></b><span id="g-stand" aria-live="polite"></span></div>
+  <ul id="g-liste" aria-label="Mitspieler" hidden></ul>
   <p id="g-tipp"></p>
-  <div id="g-knoepfe"><button id="g-zurueck">Zurücksetzen</button><button id="b-schlag" disabled><span>Schlag halten</span><i id="g-kraft"></i></button><button id="g-raus">Frei rollen</button></div>
+  <div id="g-balken" aria-hidden="true"><i></i><b></b></div>
+  <div id="g-knoepfe"><button id="g-zurueck">Zurücksetzen</button><button id="b-schlag" disabled><span>Schlag halten</span></button><button id="g-raus">Frei rollen</button></div>
 </section>
 <section id="g-ende" role="dialog" aria-labelledby="g-titel" hidden>
-  <h2 id="g-titel"></h2><p id="g-text"></p>
+  <h2 id="g-titel"></h2><p id="g-text"></p><ol id="g-rang"></ol>
   <button id="g-weiter">Nächste Bahn</button><button id="g-nochmal">Nochmal</button><button id="g-frei">Frei rollen</button>
+</section>
+<section id="wahl" role="dialog" aria-labelledby="w-titel" hidden>
+  <h2 id="w-titel">Dein Ball</h2>
+  <div id="w-leute" hidden></div>
+  <h3>Hut</h3><div id="w-hut" class="reihe"></div>
+  <h3>Muster</h3><div id="w-muster" class="reihe"></div>
+  <div id="w-fuss"><button id="w-zu">Zurück</button><button id="w-los">Fertig</button></div>
 </section>
 <div id="stick" hidden><i></i></div>
 <button id="b-sprung" hidden>Hüpfen</button>
@@ -34,6 +44,8 @@
   <h1>Mittelalterwelt</h1>
   <p>Minigolf im Mittelalterwald: durch die Windmühle, quer durch die gute Stube, am Pendel vorbei und hinein in die kleine Burg. Oder du findest die Abkürzungen.</p>
   <button id="b-los" disabled>Karte lädt …</button>
+  <button id="b-gegen" disabled>Gegeneinander</button>
+  <button id="b-ball" disabled>Dein Ball</button>
   <button id="b-frei" disabled>Frei herumrollen</button>
   <p id="hilfe"></p>
   <p id="quellen">Kartendaten © OpenStreetMap-Mitwirkende (ODbL), über Overture Maps. Höhendaten: Terrain Tiles (Mapzen, EU-DEM, SRTM). Bodenarten: ESA WorldCover.</p>

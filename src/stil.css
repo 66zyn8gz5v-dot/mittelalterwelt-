@@ -26,8 +26,8 @@ p{margin-block:0 16px;text-wrap:pretty}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;background:#16351f66;border:2px solid #f7ebcb88;pointer-events:none}
 #stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:var(--pergament)}
 #b-sprung{position:fixed;right:20px;bottom:28px;width:92px;height:92px;padding:0;border-radius:50%}
-@media(prefers-reduced-motion:reduce){#ortsname{transition:none}}
-#b-frei,#b-alt{display:inline-block;margin:10px 8px 0 0}
+@media(prefers-reduced-motion:reduce){#ortsname,#g-balken{transition:none}#g-balken.voll{animation:none}}
+#b-frei,#b-alt,#b-gegen,#b-ball{display:inline-block;margin:10px 8px 0 0}
 #start{text-align:left}
 #quellen{margin-top:10px;margin-bottom:0;font-size:13px;opacity:.7}
 #orte .karte{grid-column:1/-1;background:#5a3a22}
@@ -46,7 +46,37 @@ p{margin-block:0 16px;text-wrap:pretty}
 #b-schlag:hover{background:#d94a37}
 #b-schlag:disabled{background:#3c4a38;cursor:default}
 #b-schlag span{position:relative;z-index:1;text-shadow:0 1px 3px #0008}
-#g-kraft{position:absolute;left:0;top:0;bottom:0;width:0;background:#e2a21c}
+/* Ladebalken: Holzrahmen, Farbe waechst mit der Kraft */
+#g-balken{--k:0;position:relative;width:min(440px,92%);height:38px;padding:7px;border-radius:12px;background:repeating-linear-gradient(91deg,#0000 0 21px,#3a1f0e3d 21px 23px),linear-gradient(#b0713c,#7c4824);box-shadow:inset 0 2px 0 #dca269,inset 0 -3px 0 #55301a,0 5px 14px #0a1d1088;opacity:0;transform:translateY(8px) scale(.96);transition:opacity .15s,transform .15s}
+#g-balken.da{opacity:1;transform:none}
+#g-balken i{display:block;height:100%;border-radius:6px;background:linear-gradient(#fff6 0 30%,#fff0 45%),linear-gradient(90deg,#5fb845,#c9d23c 38%,#f6b52c 64%,#e8552b 86%,#c51f24);-webkit-mask:linear-gradient(90deg,#000 calc(var(--k)*100%),#0000 0);mask:linear-gradient(90deg,#000 calc(var(--k)*100%),#0000 0)}
+#g-balken::before{content:"";position:absolute;inset:7px;border-radius:6px;background:linear-gradient(90deg,#0000 24.7%,#f7ebcb66 24.7% 25.3%,#0000 25.3% 49.6%,#f7ebcb99 49.6% 50.4%,#0000 50.4% 74.7%,#f7ebcb66 74.7% 75.3%,#0000 75.3%),#22130a;box-shadow:inset 0 3px 7px #000a}
+#g-balken i{position:relative}
+#g-balken b{position:absolute;top:50%;left:calc(7px + (100% - 14px)*var(--k));width:30px;height:30px;margin:-15px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f3ecd9 55%,#bdb197);box-shadow:0 2px 6px #0009;transform:scale(calc(.8 + var(--k)*.45))}
+#g-balken.voll{animation:beben .09s linear infinite}
+@keyframes beben{0%{translate:-1.5px 1px}50%{translate:1.5px -1px}100%{translate:-1px -1px}}
+#g-liste,#g-rang{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#g-liste li{padding:5px 12px;border-radius:9px;background:#102817d9;box-shadow:inset 0 -3px 0 var(--f);font-variant-numeric:tabular-nums}
+#g-liste .dran{background:var(--f);color:#fff;text-shadow:0 1px 3px #000a}
+#g-rang{flex-direction:column;margin-bottom:8px}
+#g-rang:empty{display:none}
+#g-rang li{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-radius:9px;background:#24502f;box-shadow:inset 0 -3px 0 var(--f)}
+#wahl{position:fixed;inset:0;margin:auto;width:min(720px,calc(100% - 20px));height:fit-content;max-height:calc(100% - 20px);overflow:auto;padding:18px 20px;border-radius:16px;background:#102817f5;z-index:5}
+#wahl h2{font:600 40px/1 "Grenze Gotisch",Georgia,serif;margin:0 0 10px}
+#wahl h3{font-size:18px;margin:10px 0 6px}
+.reihe{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.reihe button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px 9px;font-size:15px;background:#24502f}
+.reihe img{width:72px;height:72px}
+.reihe [aria-pressed=true]{background:var(--siegel)}
+#w-leute{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-bottom:4px}
+#w-leute>div{display:flex;align-items:center;gap:4px;border-radius:10px;padding:5px;background:#24502f;box-shadow:inset 0 -4px 0 var(--f)}
+#w-leute>.jetzt{background:#3c7347}
+#w-leute input{flex:1;min-width:0;min-height:44px;font:600 17px Grenze,Georgia,serif;color:var(--pergament);background:#0000;border:0;border-radius:8px;padding:0 8px;-webkit-user-select:text;user-select:text}
+#w-leute input:focus-visible{outline:3px solid #ffd23f}
+#w-leute button{min-width:44px;padding:0;background:#0003}
+#w-fuss{display:flex;gap:8px;margin-top:14px}
+#w-fuss button{flex:1;min-height:52px;background:#24502f}
+#w-los{background:var(--siegel)!important}
 #g-ende{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 28px));padding:22px 24px;border-radius:16px;background:#102817f2;text-align:center}
 #g-ende h2{font:600 46px/1.05 "Grenze Gotisch",Georgia,serif;margin:0 0 8px}
 #g-ende button{display:block;width:100%;margin-top:8px;min-height:50px}

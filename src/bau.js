@@ -1,6 +1,11 @@
 // Baukasten: setzt viele einfache Formen zu einem einzigen farbigen Netz zusammen.
 import * as THREE from 'three';
 import { addCollider } from './karte.js';
+import { DEKO } from './muster.js';
+
+// Matter Gesamtton fuer alles: etwas weniger Saettigung, sattere Tiefen
+THREE.ShaderChunk.colorspace_fragment = `{ vec3 k = max(gl_FragColor.rgb, 0.); float l = dot(k, vec3(.2126, .7152, .0722)); k = mix(vec3(l), k, .84); vec3 q = min(k, 1.); k = mix(k, q * q * (3. - 2. * q), .22) * .93; gl_FragColor.rgb = k * vec3(1.02, 1., .965); }
+` + THREE.ShaderChunk.colorspace_fragment;
 
 export const U = {
   uTime: { value: 0 }, uBall: { value: new THREE.Vector3() }, uBallView: { value: new THREE.Vector3(0, 0, 0) },
@@ -31,7 +36,7 @@ export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = ''
   mat.customProgramCacheKey = () => vertPars + vert + see + frag;
   return mat;
 }
-export const toon = (o = {}, p) => patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }), p);
+export const toon = (o = {}, p = o.map ? undefined : DEKO) => patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }), p);
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();
 const C = new THREE.Color();
@@ -55,13 +60,17 @@ export class Bau {
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(M); this.pos.push(v.x, v.y, v.z);
       v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); this.nor.push(v.x, v.y, v.z);
-      gc ? this.col.push(gc.getX(i) * l, gc.getY(i) * l, gc.getZ(i) * l) : this.col.push(C.r * l, C.g * l, C.b * l);
+      gc ? (geo.userData.ton ? this.col.push(gc.getX(i) * l * C.r, gc.getY(i) * l * C.g, gc.getZ(i) * l * C.b) : this.col.push(gc.getX(i) * l, gc.getY(i) * l, gc.getZ(i) * l)) : this.col.push(C.r * l, C.g * l, C.b * l);
       this.weiss && !geo.userData.laub ? this.uv.push(0.006, 0.988) : u ? this.uv.push(u.getX(i), u.getY(i)) : this.uv.push(0, 0);
     }
     return this;
   }
-  box(c, p, s, r, v) { return this.add(G.box(), c, p, s, r, v); }
-  cyl(c, p, r, h, rot, { n = 10, top = 1, v } = {}) { return this.add(G.cyl(n, top), c, p, [r, h, r], rot, v); }
+  // Holzkoordinaten: u laeuft entlang der laengsten Kante, Stirnseiten liegen bei v < -5
+  maser(von, art, s, n) { if (this.weiss) return; const m = this.s || 1, u = this.uv, k = 16 + (this.nr = ((this.nr || 0) * 7 + 5) % 97) * 1.31, q = this.nr * 0.77;
+    if (art === 'box') { const L = s[0] >= s[1] && s[0] >= s[2] ? 0 : s[1] >= s[2] ? 1 : 2, A = [[2, 1], [0, 2], [0, 1]]; for (let i = von; i < u.length / 2; i++) { const [a, b] = A[Math.floor((i - von) / 12)], x = u[i * 2] * s[a] * m, y = u[i * 2 + 1] * s[b] * m; if (a === L) { u[i * 2] = x + k; u[i * 2 + 1] = y + q; } else if (b === L) { u[i * 2] = y + k; u[i * 2 + 1] = x + q; } else { u[i * 2] = 20 + x - s[a] * m / 2; u[i * 2 + 1] = -20 + y - s[b] * m / 2; } } }
+    else for (let i = von; i < u.length / 2; i++) { const x = u[i * 2], y = u[i * 2 + 1]; if (i - von < n * 6) { u[i * 2] = y * s[1] * m + k; u[i * 2 + 1] = x * 6.283 * s[0] * m + q; } else { u[i * 2] = 20 + (x - 0.5) * 2 * s[0] * m; u[i * 2 + 1] = -20 + (y - 0.5) * 2 * s[0] * m; } } }
+  box(c, p, s, r, v) { const a = this.uv.length / 2; this.add(G.box(), c, p, s, r, v); this.maser(a, 'box', s); return this; }
+  cyl(c, p, r, h, rot, { n = 10, top = 1, v } = {}) { const a = this.uv.length / 2; this.add(G.cyl(n, top), c, p, [r, h, r], rot, v); this.maser(a, 'cyl', [r, h], n); return this; }
   cone(c, p, r, h, rot, n = 10, v) { return this.add(G.cone(n), c, p, [r, h, r], rot, v); }
   ball(c, p, s, rot, d = 2, v) { return this.add(G.ball(d), c, p, Array.isArray(s) ? s : [s, s, s], rot, v); }
   world(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.o[0] + x * c + z * s, this.o[2] - x * s + z * c]; }
@@ -87,8 +96,8 @@ export function laubBild() {
   if (laubTex) return laubTex;
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); let q = 5; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const ton = (h, s, l) => `hsl(${h} ${s}% ${l}%)`;
-  const blatt = (x, y, a, L, hell) => { g.save(); g.translate(x, y); g.rotate(a); const h = 88 + r() * 16; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * 0.5, -L * 0.2, L * 0.42, -L * 0.75, 0, -L); g.bezierCurveTo(-L * 0.42, -L * 0.75, -L * 0.5, -L * 0.2, 0, 0); g.fillStyle = ton(h, 48, hell); g.fill(); g.clip(); g.fillStyle = ton(h - 8, 52, hell + 9); g.fillRect(0, -L, L, L); g.strokeStyle = ton(h, 45, hell - 9); g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.stroke(); g.restore(); };
-  for (let i = 0; i < 95; i++) { const k = i / 95, a = i * 2.4, d = Math.sqrt(1 - k) * 185; blatt(256 + Math.cos(a) * d, 262 + Math.sin(a) * d, a + 1.571 + (r() - 0.5) * 1.1, 56 + r() * 18, 27 + k * 20 + r() * 5); }
+  const blatt = (x, y, a, L, hell) => { g.save(); g.translate(x, y); g.rotate(a); const h = 82 + r() * 26; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * 0.5, -L * 0.2, L * 0.42, -L * 0.75, 0, -L); g.bezierCurveTo(-L * 0.42, -L * 0.75, -L * 0.5, -L * 0.2, 0, 0); g.fillStyle = ton(h, 48, hell); g.fill(); g.clip(); g.fillStyle = ton(h - 8, 52, hell + 9); g.fillRect(0, -L, L, L); g.strokeStyle = ton(h, 45, hell - 9); g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.stroke(); g.restore(); };
+  g.strokeStyle = '#4c3a22'; for (let i = 0; i < 13; i++) { const a = i * 0.483 + r() * 0.3; g.lineWidth = 4; g.beginPath(); g.moveTo(256, 256); g.quadraticCurveTo(256 + Math.cos(a) * 110, 256 + Math.sin(a) * 110 + 14, 256 + Math.cos(a + 0.2) * 205, 256 + Math.sin(a + 0.2) * 205); g.stroke(); } for (let i = 0; i < 230; i++) { const k = i / 230, a = i * 2.4 + r(), d = Math.pow(1 - k, 0.55) * (165 + r() * 52); blatt(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, a + 1.571 + (r() - 0.5) * 1.9, 27 + r() * 17, 20 + k * 19 + r() * 11); }
   const efeu = (x, y, R, a, hell) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40 * 6.283, w = R * (0.62 + 0.38 * Math.pow(Math.abs(Math.cos(t * 2.5)), 1.4)) * (Math.abs(t - 3.1416) < 0.5 ? 0.62 : 1); g.lineTo(Math.sin(t) * w, -Math.cos(t) * w); } g.fillStyle = ton(105 + r() * 14, 42, hell); g.fill(); g.strokeStyle = ton(82, 45, hell + 20); g.lineWidth = 2; for (const b of [0, 1.25, -1.25]) { g.beginPath(); g.moveTo(0, R * 0.4); g.lineTo(Math.sin(b) * R * 0.72, -Math.cos(b) * R * 0.72); g.stroke(); } g.restore(); };
   g.strokeStyle = '#6b5232'; g.lineWidth = 6; g.beginPath(); g.moveTo(768, 6); g.bezierCurveTo(700, 170, 840, 320, 768, 500); g.stroke();
   for (let i = 0; i < 34; i++) { const t = i / 34, y = 42 + t * 420, w = 150 * (1 - t * 0.55); efeu(768 + (i % 2 ? 1 : -1) * r() * w, y, 40 + r() * 13 - t * 9, Math.PI + (r() - 0.5) * 1.3, 24 + r() * 17); }
@@ -101,8 +110,10 @@ export function laubBild() {
 export function laubKugel(n, seed = 1, { gross = 0.62, flach = 0.85, kern: kr = 0.8 } = {}) {
   const pos = [], nor = [], col = [], uv = []; let q = seed * 7919 + 13; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   const N = new THREE.Vector3(), A = new THREE.Vector3(), Bv = new THREE.Vector3(), v = new THREE.Vector3();
-  const kern = new THREE.IcosahedronGeometry(kr, 1), kp = kern.attributes.position; for (let i = 0; i < kp.count; i++) { v.fromBufferAttribute(kp, i); pos.push(v.x, v.y * flach, v.z); v.normalize(); nor.push(v.x, v.y, v.z); const h = 0.5 + v.y * 0.1; col.push(0.13 * h, 0.30 * h, 0.09 * h); uv.push(0.006, 0.988); }
-  for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.9, a = i * 2.39996 + r() * 0.4, k = Math.sqrt(Math.max(0, 1 - y * y)); N.set(Math.cos(a) * k, y, Math.sin(a) * k); A.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(N).normalize(); Bv.crossVectors(N, A); const s = gross * (0.85 + r() * 0.4), o = 0.84 + r() * 0.16, l = (0.74 + 0.3 * (y * 0.5 + 0.5)) * (0.9 + r() * 0.25), kipp = (r() - 0.5) * 0.7;
+  const kern = new THREE.IcosahedronGeometry(kr * 0.74, 1), kp = kern.attributes.position; for (let i = 0; i < kp.count; i++) { v.fromBufferAttribute(kp, i); pos.push(v.x, v.y * flach, v.z); v.normalize(); nor.push(v.x, v.y, v.z); const h = 0.5 + v.y * 0.1; col.push(0.13 * h, 0.30 * h, 0.09 * h); uv.push(0.006, 0.988); }
+  // Buckel und Luecken: kein Strauch ist rund
+  const buckel = [...Array(7)].map(() => { const a = r() * 6.283, y = r() * 1.3 - 0.35, k = Math.sqrt(Math.max(0, 1 - y * y)); return [Math.cos(a) * k, y, Math.sin(a) * k, 0.16 + r() * 0.3]; }), form = v => { let o = 0.72; for (const b of buckel) o += b[3] * Math.pow(Math.max(0, v.x * b[0] + v.y * b[1] + v.z * b[2]), 5); return Math.min(1.22, o); }; n = Math.round(n * 2.3); gross *= 0.68;
+  for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 1.9, a = i * 2.39996 + r() * 0.4, k = Math.sqrt(Math.max(0, 1 - y * y)); N.set(Math.cos(a) * k, y, Math.sin(a) * k); A.set(r() - 0.5, r() - 0.5, r() - 0.5).cross(N).normalize(); Bv.crossVectors(N, A); const s = gross * (0.85 + r() * 0.4), o = form(N) * (0.8 + r() * 0.24), l = (0.52 + 0.56 * (y * 0.5 + 0.5)) * (0.74 + o * 0.28) * (0.82 + r() * 0.38), kipp = (r() - 0.5) * 1.7;
     const P = (x, z) => { v.copy(N).multiplyScalar(o + x * kipp * s * 0.5 - (x * x + z * z) * s * 0.10).addScaledVector(A, x * s).addScaledVector(Bv, z * s); pos.push(v.x, v.y * flach, v.z); v.copy(N).addScaledVector(A, x * 0.3).addScaledVector(Bv, z * 0.3).normalize(); nor.push(v.x, v.y, v.z); col.push(l, l, l * 0.95); uv.push(0.25 + x * 0.235, 0.488 + z * 0.47); };
     P(-1, -1); P(1, -1); P(1, 1); P(-1, -1); P(1, 1); P(-1, 1); }
   const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', pos, 3], ['normal', nor, 3], ['color', col, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.userData.laub = true; return g;
