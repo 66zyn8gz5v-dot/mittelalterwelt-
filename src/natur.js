@@ -301,11 +301,11 @@ export function grass(scene, mobile) {
         vec2 away = w - uBall.xz; float dist = length(away); float push = (1. - smoothstep(.15, .9, dist)) * step(abs(y0 - uBall.y), 1.2);
         lp.xz += away / max(dist, .05) * push * aT.y * .5; lp.y *= 1. - push * .75;
         vec3 transformed = vec3(w.x + lp.x, y0 + lp.y - .04, w.y + lp.z);
-        float sorte = aRnd.x > .86 && busch > .5 ? 2. : step(.5, fract(aRnd.y * 7. + aT.z * .37)); vT = vec3((sorte + .012 + (mod(aT.z, 2.) < 1. ? aT.x : 1. - aT.x) * .976) * .25, .506 + aT.y * .488, aT.y);
+        float sorte = aRnd.x > .8 ? 2. : step(.5, fract(aRnd.y * 7. + aT.z * .37)); vT = vec3((sorte + .012 + (mod(aT.z, 2.) < 1. ? aT.x : 1. - aT.x) * .976) * .25, .506 + aT.y * .488, aT.y);
         // Farbe vom Boden, mit warmen, kuehlen und trockenen Flecken
         float fl = vn(w * .23 + 90.), tr = smoothstep(.62, .85, vn(w * .31 + 140.)) * .55 + step(.93, aRnd.y) * .35; vG = groundCol(w, 0.) * (.86 + aRnd.x * .26) * mix(.86, 1.16, busch); vG *= mix(vec3(.84,1.,1.12), vec3(1.2,1.03,.82), smoothstep(.3, .7, fl)); vG = mix(vG, vec3(.30,.30,.115), tr * .6); vG *= 1. + (smoothstep(.45, .85, gust) - .3) * .28 * aT.y;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG; varying vec3 vT; uniform sampler2D uPfl;')
-        .replace('#include <color_fragment>', 'vec4 pf = texture2D(uPfl, vT.xy); vec2 pd = fwidth(vT.xy) * vec2(2048., 1024.); diffuseColor.a = pf.a * (1. + clamp(log2(max(pd.x, pd.y)), 0., 5.) * .22); diffuseColor.rgb = vG * (.42 + pf.rgb * 1.55) * mix(.55, 1.12, smoothstep(0., .75, vT.z));')
+        .replace('#include <color_fragment>', 'vec4 pf = texture2D(uPfl, vT.xy); vec2 pd = fwidth(vT.xy) * vec2(2048., 1024.); diffuseColor.a = pf.a * (1. + clamp(log2(max(pd.x, pd.y)), 0., 5.) * .22); diffuseColor.rgb = vG * (.50 + pf.rgb * 1.45) * mix(.50, 1.16, smoothstep(0., .85, vT.z));')
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
     };
     m.customProgramCacheKey = () => 'wiese' + L;

@@ -10,7 +10,7 @@ const HOLZ = `if (vT.y < -5.) { vec2 q = vT - vec2(20., -20.); float r = length(
     // geschnitzte Schwuenge: dunkle Kerbe, daneben ein heller Grat
     float lauf = p.y * 5.2 + (vn(vec2(p.x * .62, p.y * 1.3)) - .5) * 5.2 + (vn(vec2(p.x * 1.9 + 7., p.y * 3.)) - .5) * 1.1 + ast * 2.8, nr = floor(lauf), f = fract(lauf), da = smoothstep(.30, .55, vn(vec2(p.x * .8 + 9., nr * 3.3))), br = .5 + .5 * vn(vec2(p.x * 2.3, nr * 5.1));
     float kerbe = (1. - smoothstep(.0, .13 * br, f)) * da, grat = smoothstep(.09 * br, .17, f) * (1. - smoothstep(.17, .42, f)) * da, fein = vn(vec2(p.x * 3.5, p.y * 95.)), flaeche = vn(vec2(p.x * .55, p.y * 2.1 + 40.));
-    vec3 c = diffuseColor.rgb * (.74 + .5 * flaeche); c = mix(c, c * vec3(1.10,.90,.76), smoothstep(.5, .8, vn(p * vec2(.4, 1.2) + 30.)));
+    vec3 c = diffuseColor.rgb * (.74 + .5 * flaeche); c = mix(c, c * vec3(1.05,.94,.84), smoothstep(.5, .8, vn(p * vec2(.4, 1.2) + 30.)));
     c *= 1. + (fein - .5) * .22 * nah; c = mix(c, c * 1.42 + vec3(.022,.014,.005), grat * .8 * mix(.45, 1., nah)); c = mix(c, c * vec3(.30,.25,.22), kerbe * mix(.35, .95, nah)); c = mix(c, c * vec3(.40,.31,.26), smoothstep(.5, .95, ast)); c *= 1. - .30 * smoothstep(.72, .9, vn(p * vec2(1.6, 4.) + 77.)); diffuseColor.rgb = c; }`;
 // Nur Holz; vT = Laengeneinheiten entlang der Maserung, Stirnholz bei v < -5
 export const HOLZMUSTER = { vertPars: 'varying vec2 vT;', vert: 'vT = uv;', fragPars: 'varying vec2 vT;' + NOISE, frag: `{ float fw = max(fwidth(vT.x), fwidth(vT.y)), nah = 1. - smoothstep(.012, .06, fw);

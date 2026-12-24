@@ -69,7 +69,7 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
 
   flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt, K);
   const lights = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ff9a45', 0, 16, 1.4); scene.add(l); return l; });
-  feuer.lamps = []; lampen.forEach(([x, y, z]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd879' })); m.position.set(x, y, z); scene.add(m); feuer.lamps.push([x, y, z, 0.6]); });
+  feuer.lamps = []; lampen.forEach(([x, y, z, klein]) => { if (klein) { feuer.lamps.push([x, y, z, 0.6]); return; } const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd879' })); m.position.set(x, y, z); scene.add(m); feuer.lamps.push([x, y, z, 0.6]); });
 
   // Rauch
 rauchsaeulen(scene, rauch, mobile);
