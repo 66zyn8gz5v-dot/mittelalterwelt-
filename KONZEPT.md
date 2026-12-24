@@ -5,7 +5,7 @@ Entscheidung vom 24.12.2026: Neuschwanstein wird nicht mehr gebraucht. Stattdess
 
 Drei Bahnen liegen auf einer Karte mitten im Wald, jede in Sichtweite der anderen. Kein Dorf.
 
-- **Bahn 1** (Par 8): Windmühle mit Tunnel, zwei halbe Stämme, Kehre mit Hügel, Waldarbeiterhütte mit eingerichteter Stube, Pendel, Drehkreuz, Fässchen, Burgtor mit Fallgitter. Abkürzungen: Holzgasse zum Eimer am Seil, schmaler Balken über den Teich.
+- **Bahn 1** (Par 8): Windmühle mit Tunnel, zwei halbe Stämme, Kehre mit Hügel, Fachwerkhäuschen im Minigolfstil mit Tunnel, bewegte Holzklötze, Pendel, Drehkreuz, Fässchen, Burgtor mit Fallgitter. Abkürzungen: Holzgasse zum Eimer am Seil, schmaler Balken über den Teich.
 - **Bahn 2** (Par 5): Hügel, hohler Stamm, zwei Reihen Stampfer. Abkürzung: Floß über den Teich.
 - **Bahn 3** (Par 5): Hangbahn in Stufen, Schieber, Drehkreuz, Fässchen. Abkürzung: Katapult aufs Grün.
 
@@ -15,7 +15,12 @@ Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute
 
 Über den Banden liegt ein unsichtbarer Schutz, damit der Ball selten hinausfliegt. Draußen gibt es einen Strafschlag.
 
-Nächste Schritte: weitere Umgebungen (Eisberg, Höhle), im Menü schon als „kommt noch“ zu sehen. Texturen weiter verfeinern.
+## Weitere Umgebungen
+- **Eisberg**: Insel im Nordmeer, eingefrorenes Schiff, Schneefall, nachts Polarlicht. Bahn 1 (Par 7): Schneemänner, Iglu, gleitende Eisblöcke, Eistor, Eiszapfen-Stampfer, Glatteis; Abkürzung mit dem Schlitten. Bahn 2 (Par 5): Stufen hinab, Brücke über die Kluft; Abkürzung über ein schmales Brett.
+- **Höhle**: Tropfsteine, leuchtende Kristalle, See, altes Bergwerk. Bahn 1 (Par 7): Kristalle, Stampfer, fahrende Loren, Stollen; Abkürzung mit der Lore. Bahn 2 (Par 5): durch das Drachengerippe, Goldhaufen, Brücke über die Kluft.
+- Bahnverläufe stehen als kurze Wegbeschreibung in `src/weltenplan.js`; Banden und Stufen entstehen daraus von selbst.
+
+Tiere sind auf Wunsch entfernt, der Waldboden ist überwiegend Rasen. Nächste Schritte: je eine dritte Bahn für Eisberg und Höhle, Texturen weiter verfeinern.
 
 Der Rest dieses Dokuments beschreibt die ältere Planung.
 

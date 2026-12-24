@@ -190,7 +190,7 @@ export function groundAt(x, z, y) {
 
 // Hindernisse: stehende Zylinder {x,z,r,y0,y1} und gedrehte Quader {x,z,hx,hz,c,s,y0,y1}
 const CELL = 8, gitter = { wald: new Map(), alpen: new Map() }; let grid = gitter.wald;
-export const hindernisse = welt => { grid = gitter[welt]; };
+export const hindernisse = welt => { grid = gitter[welt] ||= new Map(); };
 export function addCollider(c) {
   const R = c.r ?? Math.hypot(c.hx, c.hz);
   for (let i = Math.floor((c.x - R - 1) / CELL); i <= Math.floor((c.x + R + 1) / CELL); i++)

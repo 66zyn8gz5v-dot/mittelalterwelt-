@@ -6,7 +6,7 @@ import { sound, spur } from './leben.js';
 import { golf } from './golf.js';
 import { figur, wahl, merke, vorschau, MUSTER, HUETE, TOENE } from './ballmode.js';
 // Die Karten werden erst geladen, wenn man sie braucht
-const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js') }, welten = {};
+const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js'), eis: () => import('./eiswelt.js'), hoehle: () => import('./hoehlenwelt.js') }, welten = {};
 let W = null, K = null, scene = null;
 
 const $ = id => document.getElementById(id), canvas = $('bild');
@@ -29,11 +29,11 @@ const ZEITEN = [
   { n: 'Mittag', top: '#1d55a8', low: '#9dbfcb', sun: '#ffe9bd', si: 3.9, dir: [0.68, 0.58, 0.44], ht: '#a9c8ea', hb: '#4c5a34', hi: 1.25, fog: '#9ab5bd', near: 26, far: 430, night: 0, cl: '#ffffff' },
   { n: 'Abend', top: '#6a63a8', low: '#ffae6b', sun: '#ffb066', si: 2.9, dir: [-0.8, 0.34, 0.35], ht: '#d9b8d8', hb: '#6a5640', hi: 1.95, fog: '#eaa57c', near: 30, far: 720, night: 0.35, cl: '#ffc9a8' },
   { n: 'Nacht', top: '#081230', low: '#274575', sun: '#c9dcff', si: 1.15, dir: [-0.45, 0.7, -0.5], ht: '#6f92d8', hb: '#24384a', hi: 1.15, fog: '#263f6b', near: 20, far: 560, night: 1, cl: '#7186b4' },
-].map(z => ({ ...z, top: new THREE.Color(z.top), low: new THREE.Color(z.low), sun: new THREE.Color(z.sun), ht: new THREE.Color(z.ht), hb: new THREE.Color(z.hb), fog: new THREE.Color(z.fog), cl: new THREE.Color(z.cl), dir: new THREE.Vector3(...z.dir).normalize() }));
-let zeit = 1; const jetzt = { ...ZEITEN[1], dir: ZEITEN[1].dir.clone() }; for (const k of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[k] = jetzt[k].clone();
+], mitFarben = l => l.map(z => ({ ...z, top: new THREE.Color(z.top), low: new THREE.Color(z.low), sun: new THREE.Color(z.sun), ht: new THREE.Color(z.ht), hb: new THREE.Color(z.hb), fog: new THREE.Color(z.fog), cl: new THREE.Color(z.cl), dir: new THREE.Vector3(...z.dir).normalize() }));
+const STANDARD = mitFarben(ZEITEN); let zeit = 1; const jetzt = { ...STANDARD[1], dir: STANDARD[1].dir.clone() }; for (const k of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[k] = jetzt[k].clone();
 const DUNKEL = new THREE.Color('#33414f'), WARM = new THREE.Color('#ffc861'), KERZEN = new THREE.Color('#ffe3b0'); let drin = 0;
 function licht(k) {
-  const z = ZEITEN[zeit]; for (const c of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[c].lerp(z[c], k); for (const c of ['si', 'hi', 'near', 'far', 'night']) jetzt[c] = lerp(jetzt[c], z[c], k); jetzt.dir.lerp(z.dir, k).normalize();
+  const z = (W.zeiten || STANDARD)[zeit]; for (const c of ['top', 'low', 'sun', 'ht', 'hb', 'fog', 'cl']) jetzt[c].lerp(z[c], k); for (const c of ['si', 'hi', 'near', 'far', 'night']) jetzt[c] = lerp(jetzt[c], z[c], k); jetzt.dir.lerp(z.dir, k).normalize();
   const { sky, glow } = W; sky.u.top.value.copy(jetzt.top); sky.u.low.value.copy(jetzt.low); sky.u.sun.value.copy(jetzt.sun); sky.u.dir.value.copy(jetzt.dir); U.uNight.value = jetzt.night; sky.u.cl.value.copy(jetzt.cl); sky.u.fogc.value.copy(jetzt.fog);
   drin += ((mode === 'spiel' ? K.innen(ball.p.x, ball.p.z, ball.p.y) : 0) - drin) * k;
   sun.color.copy(jetzt.sun); sun.intensity = jetzt.si; hemi.color.copy(jetzt.ht); hemi.groundColor.copy(jetzt.hb); hemi.color.lerp(KERZEN, drin * 0.6); hemi.groundColor.lerp(KERZEN, drin * 0.45); hemi.intensity = lerp(jetzt.hi, 2.7, drin); scene.fog.color.copy(jetzt.fog); if (scene.fog.isFog) { scene.fog.near = jetzt.near; scene.fog.far = jetzt.far; } else scene.fog.density = 1 / (jetzt.far * 9); glow.color.copy(DUNKEL).lerp(WARM, smooth(0, 0.35, jetzt.night));
@@ -52,7 +52,7 @@ const keys = {}, stick = { x: 0, y: 0 }; let yaw = 0, pitch = 0.3, dist = 2.3, s
 const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), nrm = new THREE.Vector3();
 
 // Golf: eigene Regeln, sobald eine Bahn gespielt wird
-const G = golf({ ball, RAD, setzen: o => reise(o, true), ansicht: a => { zielYaw = a; }, meldung: t => zeige(t), ton: (n, k) => audio?.[n]?.(k) }); const START = /[?&]karte=alpen/.test(location.search) ? 'alpen' : 'wald'; let zielYaw = null;
+const G = golf({ ball, RAD, setzen: o => reise(o, true), ansicht: a => { zielYaw = a; }, meldung: t => zeige(t), ton: (n, k) => audio?.[n]?.(k) }); let START = /[?&]karte=(alpen|eis|hoehle)/.exec(location.search)?.[1] || 'wald'; let zielYaw = null;
 const boden = (x, z, y) => G.boden(K, x, z, y);
 function step(dt) {
   if (G.an && G.vorher(dt)) return;
@@ -127,7 +127,7 @@ $('w-zu').onclick = () => { $('wahl').hidden = true; }; $('w-los').onclick = () 
 $('b-ball').onclick = $('b-ball2').onclick = () => wahlAuf(false, () => { if (mode === 'spiel') canvas.focus(); }); $('b-gegen').onclick = () => wahlAuf(true, () => { runde = { leute: leute.map(s => ({ ...s, summe: 0 })), dran: 0, bahnen: 0 }; los(START, true); });
 function golfStart(b, r = runde) { $('g-weiter').hidden = W.bahnen.length < 2; orteAuf(false); bahnenAuf(false); G.start(W, b, r); scene.add(G.pfeil); pitch = 0.32; dist = Math.max(dist, 4.2); $('b-sprung').hidden = true; canvas.focus(); }
 function golfEnde() { G.ende(); runde = null; G.runde = null; andere.forEach(f => { f.g.visible = false; }); fig.zieh(wahl); $('b-sprung').hidden = !touch; }
-function bahnenAuf(a) { if (a) orteAuf(false); $('bahnen').hidden = !a; $('b-golf').setAttribute('aria-expanded', a); if (!a) return; $('bahnen').textContent = ''; for (const [i, b] of W.bahnen.entries()) { const k = document.createElement('button'), w = G.bestwert(b.id); k.textContent = `${i + 1}. ${b.name}`; const s = document.createElement('small'); s.textContent = `Par ${b.par}, ${b.laenge} m` + (w ? `, Bestwert ${w}` : ''); k.append(s); k.onclick = () => { if (runde) runde.leute.forEach(s => { s.summe = 0; }), runde.bahnen = 0; golfStart(b); }; $('bahnen').append(k); } }
+function bahnenAuf(a) { if (a) orteAuf(false); $('bahnen').hidden = !a; $('b-golf').setAttribute('aria-expanded', a); if (!a) return; $('bahnen').textContent = ''; for (const [i, b] of W.bahnen.entries()) { const k = document.createElement('button'), w = G.bestwert(b.id); k.textContent = `${i + 1}. ${b.name}`; const s = document.createElement('small'); s.textContent = `Par ${b.par}, ${b.laenge} m` + (w ? `, Bestwert ${w}` : ''); k.append(s); k.onclick = () => { if (runde) runde.leute.forEach(s => { s.summe = 0; }), runde.bahnen = 0; golfStart(b); }; $('bahnen').append(k); } for (const n in WELTEN) if (n !== W.name) { const k = document.createElement('button'); k.className = 'welt'; k.textContent = `Zur Umgebung ${WELTEN[n]}`; k.onclick = () => waehle(n); $('bahnen').append(k); } }
 $('b-golf').onclick = () => bahnenAuf($('bahnen').hidden);
 let ziele = [];
 function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l, i) => ({ name: `Lichtung ${i + 1}: ${l.name}`, x: l.a[0], z: l.a[1], yaw: Math.atan2(l.a[0] - l.b[0], l.a[1] - l.b[1]), r: 12 }))]; $('orte').textContent = '';
@@ -135,6 +135,12 @@ function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l
   for (const o of ziele) knopf(o.name, () => { reise(o); orteAuf(false); canvas.focus(); }); }
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
 async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
+// Umgebung waehlen: im Startmenue laeuft die gewaehlte Welt gleich im Hintergrund, im Spiel geht es auf Bahn 1 weiter
+const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle' }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
+const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
+async function waehle(name) { if (laedt || name === W?.name) return; START = name; malWelt(); if (mode === 'spiel') { bahnenAuf(false); zeige(`${WELTEN[name]} lädt …`); await wechseln(name); golfStart(W.bahnen[0]); return; }
+  for (const k of KNOEPFE) $(k).disabled = true; try { await wechseln(name, t => { $('b-los').textContent = t; }); } catch (e) { console.error(e); START = W.name; malWelt(); } $('b-los').textContent = 'Golf spielen'; for (const k of KNOEPFE) $(k).disabled = false; }
+for (const b of $('umgebung').children) b.onclick = () => waehle(b.dataset.welt); malWelt();
 $('b-los').onclick = () => los(START, true); $('b-frei').onclick = () => los(START);
 
 // ---- Karten laden und wechseln ----
@@ -143,8 +149,8 @@ let q = 1, laedt = false, bilder = 0;
 async function wechseln(name, sag) {
   if (W?.name === name) return; if (G.an) golfEnde(); const alt = [W, K, scene]; laedt = true;
   try {
-    if (!welten[name]) { const sc = new THREE.Scene(), pause = pauseMit(sag); sc.fog = name === 'alpen' ? new THREE.FogExp2('#fff', 0.0001) : new THREE.Fog('#fff', 40, 900); await pause('Karte lädt …'); const w = await (await KARTEN[name]()).bauen(sc, mobile, renderer, pause); welten[name] = { ...w, scene: sc, name }; }
-    W = welten[name]; K = W.K; scene = W.scene; W.aktiv(); scene.add(sun, sun.target, hemi, schatten, ballMesh); camera.near = K.SICHT > 1 ? 0.16 : 0.08; camera.far = K.SICHT > 1 ? 30000 : 1600; camera.updateProjectionMatrix(); W.setGrass(q); licht(1); orteListe(); $('b-golf').hidden = !W.bahnen; bahnenAuf(false); if (mode === 'spiel') renderer.compile(scene, camera);
+    if (!welten[name]) { const sc = new THREE.Scene(), pause = pauseMit(sag); sc.fog = name === 'alpen' ? new THREE.FogExp2('#fff', 0.0001) : new THREE.Fog('#fff', 40, 900); await pause('Karte lädt …'); const w = await (await KARTEN[name]()).bauen(sc, mobile, renderer, pause); welten[name] = { ...w, zeiten: w.zeiten && mitFarben(w.zeiten), scene: sc, name }; }
+    W = welten[name]; K = W.K; scene = W.scene; W.aktiv(); scene.add(sun, sun.target, hemi, schatten, ballMesh); camera.near = K.SICHT > 1 ? 0.16 : 0.08; camera.far = K.SICHT > 1 ? 30000 : 1600; camera.updateProjectionMatrix(); W.setGrass(q); licht(1); orteListe(); $('b-zeit').hidden = !!W.immer; $('b-golf').hidden = !W.bahnen; bahnenAuf(false); if (mode === 'spiel') renderer.compile(scene, camera);
   } catch (e) { [W, K, scene] = alt; W?.aktiv(); laedt = false; throw e; }
   laedt = false;
 }

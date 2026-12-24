@@ -337,7 +337,9 @@ export function water(scene) {
 }
 
 // ---------- Himmel: ziehende Wolken mit Licht und Schatten, Mond, Sterne, Milchstrasse ----------
-export function sky(scene, mobile, berge = true) {
+// Polarlicht: wehende Vorhaenge am Nachthimmel, abends erst ein Hauch
+const POLARLICHT = `if (night > .02 && n.y > .02) { vec3 au = vec3(0.); for (int i = 0; i < 3; i++) { float fi = float(i); vec2 p = n.xz / (n.y + .28) * (1.1 + fi * .35); float w = fbm(vec2(p.x * .8 + uTime * .021 + fi * 7., uTime * .015 + fi), 3) * 2.2, d = p.y + (w - 1.) * 1.3 + fi * .55 - .3, vor = smoothstep(-.02, .10, d) * exp(-max(d, 0.) * 2.6), st = .45 + .75 * n2(vec2(p.x * 11. + w * 6., uTime * .5 + fi)); au += mix(vec3(.10,.95,.52), vec3(.50,.22,.95), smoothstep(.05, .8, d)) * vor * st * (.62 - fi * .14); } c += au * smoothstep(.02, .30, n.y) * night * night * .85; }`;
+export function sky(scene, mobile, berge = true, polar = false) {
   const n = 256, d = new Uint8Array(n * n), r0 = K.rng(4242); for (let i = 0; i < d.length; i++) d[i] = r0() * 255;
   const tex = new THREE.DataTexture(d, n, n, THREE.RedFormat); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
   const u = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sun: { value: new THREE.Color() }, cl: { value: new THREE.Color() }, fogc: { value: new THREE.Color() }, dir: { value: new THREE.Vector3(0, 1, 0) }, night: U.uNight, uTime: U.uTime, tn: { value: tex } };
@@ -363,6 +365,7 @@ export function sky(scene, mobile, berge = true) {
           // Haufenwolken, zur Sonne hin beleuchtet
           vec2 q = p * 1.35 + vec2(uTime * .011, uTime * .006); float a = dens(q, ${mobile ? 4 : 6}); if (a > .003) { vec2 l = normalize(dir.xz + 1e-3) * .13; float b = dens(q + l, ${mobile ? 3 : 4}), b2 = dens(q + l * 2.4, 3); float sh = exp(-(b * 1.15 + b2 * .75)); float edge = 1. - a;
             vec3 dark = mix(top * .55 + low * .42, cl, .34), lit = cl * 1.06 + sun * pow(s, 7.) * .35 * edge; vec3 k = mix(dark, lit, clamp(sh * 1.12 + edge * .22, 0., 1.)); k = mix(k, fogc, exp(-y * 7.) * .55); c = mix(c, k, a * smoothstep(.015, .14, n.y) * .97); } }
+        ${polar ? POLARLICHT : ''}
         c += (h(gl_FragCoord.xy) - .5) / 500.; gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
       }` }));

@@ -1,7 +1,7 @@
 // Grundrisse der Waldbahnen. Reine Daten ohne Grafik, weil auch die Landkarte sie braucht (kein Gras unter der Bahn).
 // u laeuft laengs, v quer. y ist die Hoehe ueber dem Boden der Lichtung.
 const H = 0.3, H2 = 1.0;
-function plan({ x, z, yaw, su, sv, r, ...P }) {
+export function plan({ x, z, yaw, su, sv, r, ...P }) {
   const MG = { x, z, yaw, y: 0 }, c = Math.cos(yaw), s = Math.sin(yaw), T = P.TEICH, imTeich = (u, v, rand = 0) => !!T && Math.hypot((u - T.u) / (T.ru + rand), (v - T.v) / (T.rv + rand)) < 1;
   // Teilflaeche unter einem Punkt, dazu Hoehe
   const teil = (u, v, rand = 0) => { let best = null; for (const t of P.TEILE) { const dx = t.b[0] - t.a[0], dz = t.b[1] - t.a[1], L = Math.hypot(dx, dz), l = ((u - t.a[0]) * dx + (v - t.a[1]) * dz) / L, q = Math.abs((u - t.a[0]) * dz - (v - t.a[1]) * dx) / L; if (l < -rand || l > L + rand || q > t.w + rand) continue; const k = Math.min(1, Math.max(0, l / L)), y = t.a[2] + (t.b[2] - t.a[2]) * k; if (!best || y > best.y) best = { t, y }; } return best; };

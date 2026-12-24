@@ -10,12 +10,15 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 
 | Datei | Inhalt |
 |---|---|
-| `src/minigolf.js` | Baukasten für Bahnen: Banden, Rasen, Teich, Schild, Tiere, Spielregeln |
+| `src/minigolf.js` | Baukasten für Bahnen: Banden, Rasen, Teich, Schild, bewegte Klötze, Häuschen, Spielregeln |
+| `src/bahnbau.js`, `src/weltenplan.js` | Bahnen aus Wegbeschreibungen, Grundrisse für Eisberg und Höhle |
+| `src/hindernisse.js` | Stampfer, Drehkreuz, Mitfahrt, Lore, Schlitten |
+| `src/eiswelt.js`, `src/hoehlenwelt.js`, `src/kleinkarte.js` | Die Umgebungen Eisberg und Höhle samt Gelände |
 | `src/bahn1.js`, `src/bahnen.js` | Inhalt von Bahn 1 sowie Bahn 2 und 3 |
 | `src/muster.js` | Gemalte Oberflächen: Holz, Fels, Metall, Putz |
 | `src/pflanzen.js` | Gemaltes Gras, Blumen, Farn, Klee |
 | `src/requisiten.js` | Heu, Wagen, Wäsche, Rauch |
-| `src/tiere.js` | Reh, Hase, Gans, Huhn, Ente mit Bewegung |
+| `src/form.js` | Weiche Körper aus Querschnitten (für Hüte) |
 | `src/ballmode.js` | Hüte, Muster und Farben für den Ball |
 | `src/holzwerk.js` | Grobe Balken, Stümpfe, Felsen, Grasbüschel, Blumen |
 | `src/minigolfplan.js` | Grundrisse der Bahnen als reine Daten |
@@ -24,7 +27,7 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/bau.js` | Baukasten für Formen und Zeichentrick-Material |
 | `src/natur.js` | Gelände, Bäume, Gras, Wasser, Himmel |
 | `src/bauten.js` | Burg, Mühle, Baumwipfelpfad |
-| `src/leben.js` | Tiere, Feuer, Rauch, Klang |
+| `src/leben.js` | Feuer, Rauch, Blätter, Klang |
 | `src/main.js` | Ballphysik, Kamera, Bedienung |
 
 Der Plan steht in [KONZEPT.md](KONZEPT.md).
