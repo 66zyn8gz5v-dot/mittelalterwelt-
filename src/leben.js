@@ -66,7 +66,7 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
   const um = (v, m, L) => folgt ? m + ((v - m) % L + L * 1.5) % L - L / 2 : v;
   const mat = toon(), herd = [];
   const put = (make, x, z, s, sp, jump, shy) => { const [b, k, o] = make(), g = new THREE.Group(), h = k.mesh(mat); h.position.set(...o); g.add(b.mesh(mat), h); g.scale.setScalar(s); g.position.set(x, 0, z); scene.add(g); herd.push({ g, h, hx: x, hz: z, a: R() * 6, t: R() * 5, go: 0, sp, jump, shy, ph: 0 }); };
-  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [30, 74]]) put(hirsch, x, z, 1, 6, 0.9, 7);
+  for (const [x, z] of [[-40, 33], [-46, 37], [40, -18], [48, 36], [46, 55]]) put(hirsch, x, z, 1, 6, 0.9, 7);
   for (const [x, z] of [[5, 58], [-5, 66], [24, 69], [-36, 62], [-52, 34], [-50, -18], [38, 40], [-38, -58], [42, -52], [4, -50]]) put(hase, x, z, 1.15, 4, 0.5, 4.5);
 
   flammen(scene, feuer); const extra = kleinkram(scene, mobile, !folgt, K);
@@ -108,7 +108,7 @@ export function life(scene, mobile, { K, feuer, rauch, lampen, folgt = false }) 
     }
     extra(dt, t, ball, cam, night); if (folgt) { const d = K.innen(ball.x, ball.z, ball.y) < 0.5; for (const m of draussen) m.visible = d; flies.visible = d && ball.y - K.height(ball.x, ball.z) < 9; rays.visible = d; pts.visible = d; }
     const near = [...feuer, ...(feuer.lamps || [])].map(f => [Math.hypot(f[0] - ball.x, f[1] - ball.y, f[2] - ball.z), f]).sort((a, b) => a[0] - b[0]);
-    lights.forEach((l, i) => { const n = near[i]; if (n) { l.position.set(n[1][0], n[1][1] + 0.3, n[1][2]); l.intensity = smooth(26, 14, n[0]) === 0 && n[0] > 26 ? 0 : (5 + 13 * night) * (1 - smooth(14, 26, n[0])) * (0.82 + 0.3 * noise(t * 7 + i * 31, i * 5) + 0.12 * (noise(t * 19, i * 9) - 0.5)); l.position.x += (noise(t * 5, i) - 0.5) * 0.12; } });
+    lights.forEach((l, i) => { const n = near[i]; if (n) { l.position.set(n[1][0], n[1][1] + 0.3, n[1][2]); l.intensity = smooth(26, 14, n[0]) === 0 && n[0] > 26 ? 0 : (5 + 13 * night) * Math.min(1, 0.25 + n[1][3] * 1.8) * (1 - smooth(14, 26, n[0])) * (0.82 + 0.3 * noise(t * 7 + i * 31, i * 5) + 0.12 * (noise(t * 19, i * 9) - 0.5)); l.position.x += (noise(t * 5, i) - 0.5) * 0.12; } });
     rauch.forEach(([x, y, z], i) => { for (let k = 0; k < NP; k++) { const u = (t * 0.11 + k / NP + i * 0.13) % 1; o.position.set(x + u * u * 4 + Math.sin(u * 9 + i) * 0.3, y + u * 7, z + u * 1.4); o.rotation.set(u * 3, k, 0); o.scale.setScalar((0.35 + u * 2.1) * (1 - smooth(0.7, 1, u))); o.updateMatrix(); smoke.setMatrixAt(i * NP + k, o.matrix); } }); smoke.instanceMatrix.needsUpdate = true;
     fd.forEach(([x, z, p], i) => { const px = um(x, ball.x, 90) + Math.sin(t * 0.5 + p) * 3 + Math.sin(t * 1.7 + p) * 0.6, pz = um(z, ball.z, 90) + Math.cos(t * 0.4 + p * 2) * 3; o.position.set(px, (folgt ? K.groundAt(px, pz, ball.y + 3) : K.height(px, pz)) + 0.8 + Math.sin(t * 1.9 + p) * 0.35, pz); o.rotation.set(0, Math.sin(t * 0.5 + p) * 3, 0); o.scale.setScalar(night > 0.6 ? 0 : 1); o.updateMatrix(); flies.setMatrixAt(i, o.matrix); }); flies.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < 14; i++) { const a = t * 0.07 + (i > 7 ? 2.4 : 0) + (i % 7) * 0.05, r = 85 + (i % 7) * 5 + (i > 7 ? 40 : 0); o.position.set((folgt ? ball.x : 0) + Math.cos(a) * r, (folgt ? ball.y + 45 : 78) + (i % 3) * 3 + Math.sin(t + i) * 1.4, (folgt ? ball.z : -30) + Math.sin(a) * r); o.rotation.set(0, -a + Math.PI, 0); o.scale.setScalar(1.1); o.updateMatrix(); birds.setMatrixAt(i, o.matrix); } birds.instanceMatrix.needsUpdate = true;

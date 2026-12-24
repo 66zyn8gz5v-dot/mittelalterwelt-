@@ -1,5 +1,21 @@
 # Konzept
 
+## Aktueller Stand: Minigolf im Wald
+Entscheidung vom 24.12.2026: Neuschwanstein wird nicht mehr gebraucht. Stattdessen echte Minigolfbahnen mit Holzbanden, kleinen Hindernissen und viel Detail drumherum. Die Bahn selbst bleibt frei, die Umgebung ist voll.
+
+Bahn 1 „Durchs kleine Dorf“ (106 Einheiten, Par 8), drei Reihen mit zwei Kehren:
+1. Windmühle: Tunnel, den die Flügel zeitweise versperren, oder außen herum.
+2. Zwei halbe Stämme, dann Kehre mit Hügel.
+3. Bauernhaus mit eingerichteter Stube, der Ball passt unter dem Esstisch durch.
+4. Pendelnder Baumstamm, Drehkreuz, Fässchen.
+5. Rampe durch ein Burgtor mit Fallgitter, Loch im Burghof.
+
+Abkürzungen: schmale Holzgasse zum Eimer, der den Ball am Seil über Reihe zwei zieht. Schmaler Balken über den Teich, daneben liegt Wasser (ein Strafschlag).
+
+Nächste Ideen: weitere Bahnen im selben Stil (Mühlenbach, Köhlerlager, Steinkreis, Burg), jede mit eigenem Thema und eigener Abkürzung.
+
+Der Rest dieses Dokuments beschreibt die ältere Planung.
+
 ## Festgelegt
 - Der Spieler ist der Golfball. Gespielt wird in 3D mit Banden, Kollision und Einlochen, ähnlich wie „Golf With Your Friends“.
 - Zuerst entsteht die große Version: realistisch kleiner Ball, riesige Bäume, Weitblick. Eine Minigolf-Version mit kleinerer Burg folgt später.

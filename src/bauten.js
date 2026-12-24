@@ -242,7 +242,7 @@ function bruecke() {
 
 export function buildings(scene) {
   burg(); wipfel(); dorf(); muehle(scene); lager(); ruinen(); bruecke();
-  K.LICHTUNGEN.forEach((l, i) => { const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], L = Math.hypot(dx, dz), x = l.a[0] - dz / L * 4.5 - dx / L * 5, z = l.a[1] + dx / L * 4.5 - dz / L * 5; schild(scene, x, z, Math.atan2(-dx, -dz), `${i + 1}. ${l.name}`); });
+  K.LICHTUNGEN.forEach((l, i) => { if (!i) return; /* dort steht die Minigolfbahn mit eigenem Schild */ const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], L = Math.hypot(dx, dz), x = l.a[0] - dz / L * 4.5 - dx / L * 5, z = l.a[1] + dx / L * 4.5 - dz / L * 5; schild(scene, x, z, Math.atan2(-dx, -dz), `${i + 1}. ${l.name}`); });
   schild(scene, 2.6, 57, 0, 'Zur Burg'); schild(scene, 2.4, 27, 0, 'Bachbrücke'); schild(scene, -10.5, 41, 0, 'Wipfelpfad');
   const bau = B.mesh(toon({ side: THREE.DoubleSide })); bau.name = 'bau'; scene.add(bau);
   scene.add(TUCH.mesh(toon({ side: THREE.DoubleSide }, { vert: 'float tw = 1. - uv.y; float tp = uTime * 1.7 + position.x * 1.9; transformed.z += (.10 + sin(tp - tw * 4.) * .13 + sin(uTime * 3.1 + position.x * 4. - tw * 7.) * .05) * tw; transformed.x += sin(tp * .7) * .06 * tw;' })));

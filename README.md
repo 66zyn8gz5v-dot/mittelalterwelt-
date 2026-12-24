@@ -10,6 +10,9 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 
 | Datei | Inhalt |
 |---|---|
+| `src/minigolf.js` | Minigolfbahn: Banden, Hindernisse, Abkürzungen, Haus, Deko, Tiere |
+| `src/minigolfplan.js` | Grundriss der Bahn als reine Daten |
+| `src/golf.js` | Zielen, Schlagen, Zählen, Einlochen |
 | `src/karte.js` | Höhen, Wege, Bach, Lichtungen, Hindernisse, Stege |
 | `src/bau.js` | Baukasten für Formen und Zeichentrick-Material |
 | `src/natur.js` | Gelände, Bäume, Gras, Wasser, Himmel |
@@ -20,7 +23,7 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 Der Plan steht in [KONZEPT.md](KONZEPT.md).
 
 ## Karten
-- **Neuschwanstein** (`src/alpen/`): Schlösser, Dorf, Wald, Seen und Berge nach echten Daten.
-- **Alter Wald** (`src/waldwelt.js`): die erste, frei erfundene Karte.
+- **Wald mit Minigolfbahn** (`src/waldwelt.js`): das aktuelle Spiel.
+- **Neuschwanstein** (`src/alpen/`): zurückgestellt, nicht mehr im Menü. Nur noch über `?karte=alpen` erreichbar.
 
 Kartendaten © OpenStreetMap-Mitwirkende (ODbL) über Overture Maps. Höhendaten: Terrain Tiles (Mapzen; EU-DEM, SRTM). Bodenarten: ESA WorldCover.

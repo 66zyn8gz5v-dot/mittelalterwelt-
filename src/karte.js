@@ -1,4 +1,5 @@
 // Die Landkarte: Hoehen, Wege, Bach, Lichtungen und Hindernisse. Reine Daten, ohne Grafik.
+import { bedeckt, mulde, TEICH as MT, MG } from './minigolfplan.js';
 export const SIZE = 240, HALF = SIZE / 2, RES = 256, MASK = 512, WATER = -0.6;
 
 export function rng(seed) {
@@ -22,7 +23,7 @@ export function noise(x, y) {
 
 // Lichtungen: Platz fuer die spaeteren Bahnen. Jede ist ein Streifen von a nach b mit Radius r.
 export const LICHTUNGEN = [
-  { name: 'Am Waldrand', a: [18, 66], b: [44, 78], r: 8 },
+  { name: 'Am Waldrand', a: [18, 66], b: [44, 78], r: 12.5 },
   { name: 'Köhlerlager', a: [-28, 58], b: [-52, 72], r: 8 },
   { name: 'Bachwiese', a: [-26, 31], b: [-64, 36], r: 8 },
   { name: 'Vor dem Dorf', a: [30, 42], b: [54, 34], r: 8 },
@@ -52,7 +53,7 @@ export const PLAETZE = [[0, -85, 39], [-64, -44, 9], [78, 44, 17], [-66, 82, 9],
 
 export const WEGE = [
   [[0, 80], [0, 62], [2, 46], [0, 30], [0, 0], [-3, -20], [14, -30], [22, -40], [12, -50], [0, -49], [0, -58], [0, -68]],
-  [[0, 62], [12, 63], [18, 66]],
+  [[0, 62], [4, 66.5], [9.4, 69.8]],
   [[0, 62], [-14, 56], [-28, 58]],
   [[-52, 72], [-60, 78], [-65, 80]],
   [[1, 44], [-12, 36], [-26, 31]],
@@ -120,9 +121,9 @@ function rawHeight(x, z) {
     if (d < 8) { const k = 1 - smooth(2.4, 8, d); sum += lerp(s.ha, s.hb, t) * k * k; w += k * k; }
   }
   if (w) h = lerp(h, sum / w, Math.min(1, w));
-  return withStream(x, z, h);
+  return withStream(x, z, h) - mulde(x, z);
 }
-for (const l of LICHTUNGEN) { l.ha = base(...l.a); l.hb = base(...l.b); }
+for (const l of LICHTUNGEN) { l.ha = base(...l.a); l.hb = base(...l.b); } LICHTUNGEN[0].ha = LICHTUNGEN[0].hb = (LICHTUNGEN[0].ha + LICHTUNGEN[0].hb) / 2; // die Minigolfbahn liegt eben
 const STUECKE = WEGE.flatMap(w => w.slice(1).map((b, i) => ({ a: w[i], b, ha: withClearings(...w[i]), hb: withClearings(...b) })));
 
 export const heights = new Float32Array((RES + 1) ** 2);
@@ -148,6 +149,7 @@ for (let j = 0; j < MASK; j++) for (let i = 0; i < MASK; i++) {
   way = Math.max(way, 1 - smooth(3, 4.2, Math.hypot(x + 66, z - 82) + wob));
   const clear = 1 - smooth(-1.6, 0.6, clearDist(x, z) + wob);
   let g = lerp(0.5 + 0.5 * noise(x * 0.16 + 50, z * 0.16), 0.42, clear);
+  if (bedeckt(x, z)) g = 0;
   g *= (1 - way) * smooth(-0.35, 0.2, height(x, z));
   mask[k] = g * 255; mask[k + 1] = way * 255; mask[k + 2] = clear * 255; mask[k + 3] = 255;
 }
@@ -230,6 +232,7 @@ export function hit(c, p, r) {
 
 // Fliessendes Wasser fuer die Spielphysik: Spiegel und Stroemung oder null
 export const GRENZE = 113, SICHT = 1;
-export const wasser = (x, z) => height(x, z) < WATER ? { y: WATER, vx: 0.9, vz: 0.36 * Math.cos(x * 0.045 + 0.5) * 0.9 } : null;
-export const innen = () => 0;
+export const STUBEN = [];
+export const wasser = (x, z) => mulde(x, z) > 0.12 ? { y: MG.y + MT.y, vx: 0, vz: 0 } : height(x, z) < WATER ? { y: WATER, vx: 0.9, vz: 0.36 * Math.cos(x * 0.045 + 0.5) * 0.9 } : null;
+export const innen = (x, z, y) => { for (const s of STUBEN) { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; if (Math.abs(dx * c - dz * q) < s.hu && Math.abs(dx * q + dz * c) < s.hv && y > s.y - 1 && y < s.y + 2.4) return 0.3; } return 0; };
 export const bachAbstand = streamDist;
