@@ -25,7 +25,7 @@ Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute
 - **Wolkenreich** (6): schwebende Inseln mit Marmorbahnen, Tempel, Ballons, Regenbogen.
 - **Spukmoor** (6): nebliger Friedhof, Spukhaus, Sensenpendel, Särge; ein Gespenst trägt den Ball.
 - **Vulkan** (6): Basaltbahnen über dem Lavasee, Zwergenschmiede, Geysir als Abkürzung. Feuer ist nicht der Favorit, deshalb bleibt es bei einer Welt.
-- **Wüste** (6): Pyramiden, Tempelruine mit Sphinx, Oase mit Zelten. Treibsand (`zaeh` im Bahnplan) bremst den Ball stark. Abkürzungen: fliegender Teppich auf Bahn 1, Sandwirbel auf Bahn 5.
+- **Wüste** (6): Pyramiden, Tempelruine mit Sphinx, Oase mit Zelten. Bahn 6 führt durch eine begehbare Pyramide: innen Fackeln, Säulen und Sarkophage, die Außenhülle wird unsichtbar, sobald der Ball drin ist. Treibsand (`zaeh` im Bahnplan) bremst den Ball stark. Abkürzungen: fliegender Teppich auf Bahn 1, Sandwirbel auf Bahn 5.
 - **Unterwasserwelt** (6): Korallenriff, versunkener Tempel, gesunkenes Schiff, Lichtnetze auf allem (`unterWasser` in `bau.js`). Strömungen schieben den Ball. Abkürzungen: U-Boot auf Bahn 1, Blasenquelle auf Bahn 5. Keine Fische, weil Tiere auf Wunsch entfernt sind.
 - Alle Welten teilen sich ein Wasser (`src/wasser.js`): Wellen, Himmelsspiegelung, Sonnenglitzern, klares Flachwasser, Schaum am Ufer. Wunsch: recht realistisch.
 

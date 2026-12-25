@@ -7,6 +7,7 @@ const { SIZE, HALF, RES, MASK, lerp, smooth, clamp } = K;
 
 import { NOISE, FELSMUSTER, RINDE } from './muster.js';
 import { felsblock } from './holzwerk.js';
+import { schilfform, schilfstoff } from './windgras.js';
 import { pflanzenBild, pflanzenMat, polster, schopf } from './pflanzen.js';
 export { NOISE };
 const GROUND = NOISE + `
@@ -268,8 +269,7 @@ export function forest(scene, mobile, sammler) {
   const pfl = pflanzenMat(true); scatter(scene, schopf('klee', 4, 1.3, 1.6, 3), pfl, spots(120 * q, 91, (x, z) => free(x, z, 0.5), r => ({ s: 0.25 + r() * 0.35 })), { far: 40, name: 'klee', shadow: false });
   [['#ffffff', '#f7c52f', 9, 0.055], ['#5b7fe0', '#f3e27a', 5, 0.05], ['#f0c22c', '#d98a1c', 6, 0.045], ['#d86aa8', '#ffe08a', 5, 0.055]].forEach((f, i) => { for (const v of [0, 1]) scatter(scene, polster(['weiss', 'blau', 'gelb', 'rot'][i], v ? 4 : 8, i * 3 + v, 0.42), pfl, spots(80 * q, 30 + i + v * 40, sunny, r => ({ s: 0.7 + r() * 0.9 })), { far: 60, name: 'blume' + i + (v || ''), shadow: false }); });
   // Schilf am Bach
-  { const B = new Bau(K.rng(22)); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.1 + i * 0.05, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.3 + (i % 4) * 0.25; B.cone(i % 2 ? '#7fae45' : '#6a9a3c', [x, h / 2, z], 0.035, h, [0, 0, x * 0.4], 4); if (i % 3 === 0) B.cyl('#7a4a28', [x * 0.8, h, z], 0.05, 0.32, [0, 0, 0], { n: 7 }); }
-    scatter(scene, B.geometry(), smallMat, spots(420 * q, 23, (x, z) => { const d = K.streamDist(x, z); return d > 3.3 && d < 4.7 && Math.abs(x) > 4; }, r => ({ s: 0.7 + r() * 0.7 })), { far: 80, name: 'schilf' }); }
+  scatter(scene, schilfform([0.29, 0.45, 0.12]), schilfstoff(), spots(420 * q, 23, (x, z) => { const d = K.streamDist(x, z); return d > 3.3 && d < 4.7 && Math.abs(x) > 4; }, r => ({ s: 0.8 + r() * 0.6 })), { far: 80, name: 'schilf' });
   // Seerosen auf dem Teich
   { const B = new Bau(K.rng(24)); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 2 + (i * 1.7) % 7, x = -84 + Math.cos(a) * r, z = 7 + Math.sin(a) * r; B.cyl('#5c9a45', [x, K.WATER + 0.05, z], 0.55 + (i % 3) * 0.12, 0.04, [0, a, 0], { n: 12 }); if (i % 3 === 0) for (let k = 0; k < 6; k++) B.ball('#f7c6dc', [x + Math.cos(k * 1.047) * 0.13, K.WATER + 0.16, z + Math.sin(k * 1.047) * 0.13], [0.13, 0.05, 0.08], [0, -k * 1.047, 0.6], 1); }
     if (!sammler) scene.add(B.mesh(toon())); }
