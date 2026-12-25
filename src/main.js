@@ -6,7 +6,7 @@ import { sound, spur } from './leben.js';
 import { golf } from './golf.js';
 import { figur, wahl, merke, vorschau, MUSTER, HUETE, TOENE } from './ballmode.js';
 // Die Karten werden erst geladen, wenn man sie braucht
-const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js'), eis: () => import('./eiswelt.js'), hoehle: () => import('./hoehlenwelt.js'), pirat: () => import('./pirateninsel.js'), wolke: () => import('./wolkenwelt.js'), spuk: () => import('./spukwelt.js'), vulkan: () => import('./vulkanwelt.js'), wueste: () => import('./wuestenwelt.js'), see: () => import('./seewelt.js') }, welten = {};
+const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js'), eis: () => import('./eiswelt.js'), hoehle: () => import('./hoehlenwelt.js'), pirat: () => import('./pirateninsel.js'), wolke: () => import('./wolkenwelt.js'), spuk: () => import('./spukwelt.js'), vulkan: () => import('./vulkanwelt.js'), wueste: () => import('./wuestenwelt.js'), see: () => import('./seewelt.js'), hochland: () => import('./hochland.js') }, welten = {};
 let W = null, K = null, scene = null;
 
 const $ = id => document.getElementById(id), canvas = $('bild');
@@ -52,7 +52,7 @@ const keys = {}, stick = { x: 0, y: 0 }; let yaw = 0, pitch = 0.3, dist = 2.3, s
 const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), nrm = new THREE.Vector3();
 
 // Golf: eigene Regeln, sobald eine Bahn gespielt wird
-const G = golf({ ball, RAD, setzen: o => reise(o, true), ansicht: a => { zielYaw = a; }, meldung: t => zeige(t), ton: (n, k) => audio?.[n]?.(k) }); let START = /[?&]karte=(alpen|eis|hoehle|pirat|wolke|spuk|vulkan|wueste|see)/.exec(location.search)?.[1] || 'wald'; let zielYaw = null;
+const G = golf({ ball, RAD, setzen: o => reise(o, true), ansicht: a => { zielYaw = a; }, meldung: t => zeige(t), ton: (n, k) => audio?.[n]?.(k) }); let START = /[?&]karte=(alpen|eis|hoehle|pirat|wolke|spuk|vulkan|wueste|see|hochland)/.exec(location.search)?.[1] || 'wald'; let zielYaw = null;
 const boden = (x, z, y) => G.boden(K, x, z, y);
 function step(dt) {
   if (G.an && G.vorher(dt)) return;
@@ -142,7 +142,7 @@ function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
 async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
 // Umgebung waehlen: im Startmenue laeuft die gewaehlte Welt gleich im Hintergrund, im Spiel geht es auf Bahn 1 weiter
-const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Pirateninsel', wolke: 'Wolkenreich', spuk: 'Spukmoor', vulkan: 'Vulkan', wueste: 'Wüste', see: 'Unterwasser' }, ANZAHL = { wald: 6, eis: 6, hoehle: 6, pirat: 6, wolke: 6, spuk: 6, vulkan: 6, wueste: 6, see: 6 }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
+const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Pirateninsel', wolke: 'Wolkenreich', spuk: 'Spukmoor', vulkan: 'Vulkan', wueste: 'Wüste', see: 'Unterwasser', hochland: 'Hochland' }, ANZAHL = { wald: 6, eis: 6, hoehle: 6, pirat: 6, wolke: 6, spuk: 6, vulkan: 6, wueste: 6, see: 6, hochland: 6 }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
 const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
 async function waehle(name) { if (laedt || name === W?.name) return; START = name; malWelt(); if (mode === 'spiel') { bahnenAuf(false); zeige(`${WELTEN[name]} lädt …`); await wechseln(name); golfStart(W.bahnen[0]); return; }
   for (const k of KNOEPFE) $(k).disabled = true; try { await wechseln(name, t => { $('b-los').textContent = t; }); } catch (e) { console.error(e); START = W.name; malWelt(); } $('b-los').textContent = 'Golf spielen'; for (const k of KNOEPFE) $(k).disabled = false; }
