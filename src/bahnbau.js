@@ -1,7 +1,7 @@
 // Bahnen aus einer Wegbeschreibung: Schritte wie "gerade", "links", "Raum" werden zu Teilflaechen, Linie und Banden
 import { plan } from './minigolfplan.js';
 // Jeder Schritt darf Hindernisse tragen: {d: [[Name, Stelle 0..1, seitlich, {Angaben}], ...]}
-// schritte: ['bl' / 'br', Winkel, Innenradius] Bogen, ['g', Laenge, Hoehenaenderung, {glatt}] gerade, ['raum', Laenge, halbe Breite], ['l'] / ['r'] Ecke, ['luft', Laenge, Hoehenaenderung, {steg}] Kluft mit oder ohne Bruecke, ['loch', zurueck, seitlich]
+// schritte: ['bl' / 'br', Winkel, Innenradius] Bogen, ['g', Laenge, Hoehenaenderung, {glatt, zaeh, schub}] gerade, ['raum', Laenge, halbe Breite], ['l'] / ['r'] Ecke, ['luft', Laenge, Hoehenaenderung, {steg}] Kluft mit oder ohne Bruecke, ['loch', zurueck, seitlich]
 export function weg({ start: [u, v, dir, y], w = 1.4, schritte, neben = [], luecken = [], ...rest }) {
   let wi = dir * Math.PI / 2; const DINGE = [], MARKEN = {}, KLUEFTE = [], TEILE = [], LINIE = [[u + Math.cos(wi) * 1.1, v + Math.sin(wi) * 1.1]], LUECKEN = [...luecken]; let LOCH, d = [Math.cos(wi), Math.sin(wi)]; const erst = dir, vor = L => { u += d[0] * L; v += d[1] * L; }, P = (l, q) => [u + d[0] * l - d[1] * q, v + d[1] * l + d[0] * q];
   const ding = (l, L, y0, y1) => { for (const [n, t = 0.5, s = 0, o = {}] of l || []) { const e = { n, u: u + d[0] * L * t - d[1] * s, v: v + d[1] * L * t + d[0] * s, y: y0 + (y1 - y0) * t, w: -wi, o }; if (n === 'marke') MARKEN[o] = [e.u, e.v, e.y]; else DINGE.push(e); } };

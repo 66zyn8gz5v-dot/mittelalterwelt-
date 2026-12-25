@@ -64,7 +64,10 @@ export const WAESCHE = {
   hose: s => { const bein = v => BAHN(t => { const g = Math.max(0, t - 0.28) * 0.1; return v < 0 ? [-0.34 - g * 0.3, -0.005 - g] : [0.005 + g, 0.34 + g * 0.3]; }, 7, 14, s + v); return vereint([bein(-1), bein(1)]); },
   socke: s => vereint([BAHN(t => [-0.5, 0.5 + Math.max(0, t - 0.62) * 2.3], 5, 9, s)]),
 };
-export const stoffFrag = { fragPars: NOISE + 'varying vec2 vS;', frag: `{ float w = sin(vS.x * 260.) * sin(vS.y * 260.), n = 1. - smoothstep(.002, .012, fwidth(vS.x)); diffuseColor.rgb *= 1. + w * .07 * n; diffuseColor.rgb *= .93 + .12 * vn(vS * 14.); }` };
+// Gewebter Stoff: Kette und Schuss, Saum mit Naht, verblichene und fleckige Stellen. Falten werden nach der echten Neigung schattiert
+export const stoffFrag = { fragPars: NOISE + 'varying vec2 vS;', frag: `{ vec2 fa = vS * vec2(96., 118.), z = fract(fa) - .5, id = floor(fa); float fw = max(fwidth(fa.x), fwidth(fa.y)), nah = 1. - smoothstep(.25, 1.1, fw), ob = mod(id.x + id.y, 2.), fd = mix(cos(z.x * 3.1416), cos(z.y * 3.1416), ob) * mix(1., .82, ob), dick = vn(vec2(vS.x * 5., id.y * .9)) * .5 + vn(vec2(id.x * .9, vS.y * 5.)) * .5;
+  vec3 c = diffuseColor.rgb; c *= mix(1., .62 + .5 * fd, nah * .75) * (.86 + .28 * dick); float al = vn(vS * 3.1 + 5.) * .6 + vn(vS * 9.) * .4; c = mix(c, c * .62 + .10, smoothstep(.50, .80, al) * .38); c *= 1. - .30 * smoothstep(.58, .80, vn(vS * vec2(4.3, 2.) + 21.)); vec2 r2 = min(vS, 1. - vS); float r = min(r2.x, r2.y); if (max(vS.x, vS.y) > .001) { c *= 1. - .22 * smoothstep(.050, .038, r); float st = step(.045, r) * step(r, .058) * step(.45, fract((r2.x < r2.y ? vS.y : vS.x) * 34.)); c = mix(c, c * .55, st * .8 * nah); }
+  vec3 nn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), li = normalize((viewMatrix * vec4(.45, .75, .5, 0.)).xyz); c *= .80 + .34 * abs(dot(nn, li)); diffuseColor.rgb = c; }` };
 
 // Rauch: weiche, sich waelzende Schwaden als Bildflaechen, im Shader beleuchtet
 export function rauchsaeulen(scene, rauch, mobile) {

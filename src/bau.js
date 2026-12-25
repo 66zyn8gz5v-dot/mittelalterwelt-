@@ -11,19 +11,27 @@ export const U = {
   uTime: { value: 0 }, uBall: { value: new THREE.Vector3() }, uBallView: { value: new THREE.Vector3(0, 0, 0) },
   uCenter: { value: new THREE.Vector2() }, uMask: { value: null }, uHeight: { value: null }, uNight: { value: 0 },
   uMitte: { value: new THREE.Vector2() }, uM: { value: new THREE.Vector2(1 / 240, 0.5) }, uHBasis: { value: 0 },
+  uHimO: { value: new THREE.Color('#2a6fb0') }, uHimU: { value: new THREE.Color('#bcd2da') }, uSonR: { value: new THREE.Vector3(0.5, 0.7, 0.4) }, uSonF: { value: new THREE.Color('#fff') }, // Himmel und Sonne fuer Spiegelungen
 };
 
 const ramp = new THREE.DataTexture(new Uint8Array([92, 92, 96, 108, 160, 214, 246, 255]), 8, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.needsUpdate = true;
 
+// Unter Wasser: tanzende Lichtnetze auf allem, was nach oben zeigt. Gilt fuer Materialien, die gebaut werden, solange an steht
+export const unterWasser = { an: false };
+const NETZ = `{ vec2 p = mod(vKw.xz * .55 + vKw.y * vec2(.21, .13), 6.28318) - 250., i = p; float c = 1., te = uTime * .55; for (int n = 0; n < 3; n++) { float t = te * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + t) / .005), p.y / (cos(i.y + t) / .005))); } c = pow(abs(1.17 - pow(c / 3., 1.4)), 8.); vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += diffuseColor.rgb * vec3(.75, 1., .95) * min(c, 1.4) * .85 * smoothstep(-.1, .8, wn.y); }
+`;
 // Alles zwischen Kamera und Ball wird gepunktet durchsichtig, damit der Ball immer zu sehen ist.
 export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = '', frag = '' } = {}) {
+  const nass = unterWasser.an && mat.isMeshToonMaterial;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\n' + vertPars)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert);
     if (frag) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + fragPars).replace('#include <color_fragment>', '#include <color_fragment>\n' + frag);
+    if (nass) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vKw;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 kw = vec4(transformed, 1.);\n#ifdef USE_INSTANCING\nkw = instanceMatrix * kw;\n#endif\nvKw = (modelMatrix * kw).xyz; }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKw;' + (/uniform float[^;]*uTime/.test(fragPars) && frag ? '' : '\nuniform float uTime;')).replace('#include <opaque_fragment>', NETZ + '#include <opaque_fragment>'); }
     if (see) s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uBallView;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
@@ -33,7 +41,7 @@ export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = ''
           if (tt < .93 && length(vp - uBallView * max(tt, 0.)) < .85 && dot(vp - uBallView, viewMatrix[1].xyz) > .0 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 4.) > .5) discard;
         }`);
   };
-  mat.customProgramCacheKey = () => vertPars + vert + see + frag;
+  mat.customProgramCacheKey = () => vertPars + vert + see + frag + nass;
   return mat;
 }
 export const toon = (o = {}, p = o.map ? undefined : DEKO) => patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }), p);

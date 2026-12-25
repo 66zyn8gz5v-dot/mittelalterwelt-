@@ -14,7 +14,8 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/bahnbau.js`, `src/weltenplan.js` | Bahnen aus Wegbeschreibungen, Grundrisse aller Umgebungen außer Wald |
 | `src/bahnwerk.js`, `src/waldbahnen.js` | Hindernisse und Abkürzungen aus dem Plan, Aussehen der Waldbahnen 4 und 5 |
 | `src/weltenbau.js` | Gemeinsamer Baukasten für Umgebungen: Gelände, Meer, Himmel, Streuung |
-| `src/pirateninsel.js`, `src/wolkenwelt.js`, `src/spukwelt.js`, `src/vulkanwelt.js` | Pirateninsel, Wolkenreich, Spukmoor, Vulkan |
+| `src/pirateninsel.js`, `src/wolkenwelt.js`, `src/spukwelt.js`, `src/vulkanwelt.js`, `src/wuestenwelt.js`, `src/seewelt.js` | Pirateninsel, Wolkenreich, Spukmoor, Vulkan, Wüste, Unterwasserwelt |
+| `src/wasser.js` | gemeinsames Wasser aller Welten |
 | `src/hindernisse.js` | Stampfer, Drehkreuz, Mitfahrt, Lore, Schlitten |
 | `src/eiswelt.js`, `src/hoehlenwelt.js`, `src/kleinkarte.js` | Die Umgebungen Eisberg und Höhle samt Gelände |
 | `src/bahn1.js`, `src/bahnen.js` | Inhalt von Bahn 1 sowie Bahn 2 und 3 |

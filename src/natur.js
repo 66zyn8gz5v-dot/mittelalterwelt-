@@ -1,6 +1,7 @@
 // Wald, Gras, Wasser, Himmel und Ferne
 import * as THREE from 'three';
 import * as K from './karte.js';
+import { wasserstoff } from './wasser.js';
 import { U, Bau, toon, patch, laubBild, laubKugel } from './bau.js';
 const { SIZE, HALF, RES, MASK, lerp, smooth, clamp } = K;
 
@@ -319,21 +320,7 @@ export function grass(scene, mobile) {
 
 // ---------- Wasser ----------
 export function water(scene) {
-  const m = new THREE.MeshLambertMaterial({ transparent: true });
-  m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform float uTime;' + HEIGHT.replace('HM', 'uniform vec2 uMitte;') + NOISE)
-      .replace('#include <color_fragment>', `
-        bool inside = max(abs(vW.x), abs(vW.z)) < ${HALF - 1}.; float dep = inside ? vW.y - hAt(vW.xz) : 1.;
-        vec2 f = vW.xz; f.y -= 8. * sin(f.x * .045 + .5);
-        float a = vn(f * vec2(.7, 2.2) - vec2(uTime * 1.1, 0.)), b = vn(f * vec2(1.6, 4.) - vec2(uTime * 1.7, 3.));
-        vec3 c = mix(vec3(.25,.68,.72), vec3(.07,.40,.56), smoothstep(.2, 1.1, dep));
-        c = mix(c, vec3(.55,.88,.88), step(.80, a * .6 + b * .5) * .8);
-        float foam = step(dep, .12 + .16 * vn(f * 3. + uTime * .5)); c = mix(c, vec3(.94,.99,.97), foam);
-        diffuseColor = vec4(c, mix(.72, .93, smoothstep(0., 1., dep) + foam));`);
-  };
-  const w = new THREE.Mesh(new THREE.PlaneGeometry(420, 60).rotateX(-Math.PI / 2), m); w.position.set(0, K.WATER, 10); w.receiveShadow = true; scene.add(w);
+  const w = new THREE.Mesh(new THREE.PlaneGeometry(420, 60).rotateX(-Math.PI / 2), wasserstoff(K, K.WATER, { flach: [0.09, 0.30, 0.24], tief: [0.014, 0.11, 0.12], truebe: 1.1, welle: 0.42, schaum: 0.7, gross: 1.2 })); w.position.set(0, K.WATER, 10); w.renderOrder = 1; scene.add(w);
 }
 
 // ---------- Himmel: ziehende Wolken mit Licht und Schatten, Mond, Sterne, Milchstrasse ----------
