@@ -22,9 +22,9 @@ Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute
 
 - Jede Umgebung hat jetzt sechs Bahnen, zusammen 42. Die Höhle ist dafür gewachsen, Bahn 6 im Wald liegt unter dem Baumhaus.
 - **Pirateninsel** (6 Bahnen): Palmen, Totenkopffelsen, Schiff; Abkürzungen mit der Kanone.
-- **Wolkenreich** (4): schwebende Inseln mit Marmorbahnen, Tempel, Ballons, Regenbogen.
-- **Spukmoor** (4): nebliger Friedhof, Spukhaus, Sensenpendel, Särge; ein Gespenst trägt den Ball.
-- **Vulkan** (3): Basaltbahnen über dem Lavasee, Zwergenschmiede, Geysir als Abkürzung. Feuer ist nicht der Favorit, deshalb bleibt es bei einer Welt.
+- **Wolkenreich** (6): schwebende Inseln mit Marmorbahnen, Tempel, Ballons, Regenbogen.
+- **Spukmoor** (6): nebliger Friedhof, Spukhaus, Sensenpendel, Särge; ein Gespenst trägt den Ball.
+- **Vulkan** (6): Basaltbahnen über dem Lavasee, Zwergenschmiede, Geysir als Abkürzung. Feuer ist nicht der Favorit, deshalb bleibt es bei einer Welt.
 
 Tiere sind auf Wunsch entfernt, der Waldboden ist überwiegend Rasen.
 
@@ -79,3 +79,8 @@ Der Rest dieses Dokuments beschreibt die ältere Planung.
 - Wie viele Bahnen soll eine Runde haben?
 - Allein, reihum an einem Gerät oder online? Online braucht einen Server.
 - Frei rollen als eigener Erkundungsmodus behalten?
+
+
+Zielen: Um den Ball liegt ein dünner Kreis, davon geht eine schmale, kantige Linie in Schussrichtung ab (`src/pfeil.js`). Sie folgt dem Boden, steigt über Erhebungen und färbt sich mit der Kraft. Geschossen wird durch Zurückziehen am Ball oder mit der Schlagtaste.
+
+Wind: Gras und Blumen aller Welten nutzen `src/windgras.js` (ziehende, leichte Böen). Bauteile für Himmelsinseln, Bäche, Ballons und Pavillons stehen in `src/wolkendeko.js`.
