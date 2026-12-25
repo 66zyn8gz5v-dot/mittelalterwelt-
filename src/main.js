@@ -13,7 +13,7 @@ const $ = id => document.getElementById(id), canvas = $('bild');
 const touch = matchMedia('(pointer: coarse)').matches, mobile = touch || Math.min(innerWidth, innerHeight) < 500;
 $('hilfe').textContent = touch ? 'Golf: Ball anfassen, nach hinten ziehen und loslassen. Daneben ziehen dreht die Sicht. Frei rollen: links ziehen rollt, rechts ziehen schaut um.' : 'Golf: Ball anklicken, nach hinten ziehen und loslassen. Daneben ziehen oder A und D dreht die Sicht, Leertaste halten geht auch. Frei rollen: W A S D, Leertaste hüpft.';
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1600);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 let ratio = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
@@ -42,7 +42,7 @@ function licht(k) {
 // ---- Ball ----
 const RAD = 0.13, ball = { p: new THREE.Vector3(), v: new THREE.Vector3(), ground: false, wet: false }, spin = new THREE.Quaternion();
 let ballMesh, fig, schatten; const andere = []; const hoch = new THREE.Vector3(0, 1, 0), neig = new THREE.Vector3(0, 1, 0);
-function kontakt() { const { p } = ball, g = K.groundAt(p.x, p.z, p.y - RAD), e = 0.1; let gx = (K.groundAt(p.x + e, p.z, g + 0.1) - K.groundAt(p.x - e, p.z, g + 0.1)) / (2 * e), gz = (K.groundAt(p.x, p.z + e, g + 0.1) - K.groundAt(p.x, p.z - e, g + 0.1)) / (2 * e); if (Math.abs(gx) > 1.6 || Math.abs(gz) > 1.6) gx = gz = 0; neig.set(-gx, 1, -gz).normalize(); const h = p.y - g - RAD / neig.y; schatten.position.set(p.x, g, p.z).addScaledVector(neig, 0.008); schatten.quaternion.setFromUnitVectors(hoch, neig); schatten.material.uniforms.k.value = 1 - smooth(0, 0.7, h); schatten.visible = !ball.wet && h < 0.7; }
+function kontakt() { const { p } = ball, g = K.groundAt(p.x, p.z, p.y - RAD), e = 0.1; let gx = (K.groundAt(p.x + e, p.z, g + 0.1) - K.groundAt(p.x - e, p.z, g + 0.1)) / (2 * e), gz = (K.groundAt(p.x, p.z + e, g + 0.1) - K.groundAt(p.x, p.z - e, g + 0.1)) / (2 * e); if (Math.abs(gx) > 1.6 || Math.abs(gz) > 1.6) gx = gz = 0; neig.set(-gx, 1, -gz).normalize(); const h = p.y - g - RAD / neig.y; schatten.position.set(p.x, g, p.z).addScaledVector(neig, 0.008); schatten.quaternion.setFromUnitVectors(hoch, neig); schatten.material.uniforms.k.value = 1 - smooth(0, 0.7, h); schatten.visible = !ball.wet && h < 0.7 && h > -0.05; }
 function makeBall() {
   // weicher Kontaktschatten, damit der Ball sichtbar aufliegt
   schatten = new THREE.Mesh(new THREE.CircleGeometry(RAD * 1.5, 28).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.05, .06, .03, smoothstep(1., .15, length(u)) * .55 * k); }' }));
@@ -82,14 +82,16 @@ function step(dt) {
 function reise(o, still) { if (!still && G.an) golfEnde(); W.ortswechsel(o.x, o.z); ball.p.set(o.x, 0, o.z); ball.p.y = (o.y ? K.groundAt(o.x, o.z, o.y) : K.groundAt(o.x, o.z, K.height(o.x, o.z) + 0.4)) + RAD + 0.05; ball.v.set(0, 0, 0); yaw = o.yaw; pitch = 0.22; letzter = o.name; zeige(o.name); snap = true; zielYaw = null; }
 
 // ---- Kamera ----
-let snap = true, blick = { x: 0, y: 0, z: 0 }; const look = new THREE.Vector3();
+let snap = true, senk = 0, blick = { x: 0, y: 0, z: 0 }; const look = new THREE.Vector3();
 function kamera(dt, t) {
   if (mode === 'titel') { blick = W.titel(camera, t); U.uBallView.value.set(0, 0, 0); return; }
   if (G.an) { // Blick folgt der Bahn oder der Stroemung, bis man selbst dreht
     const dreh = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), nick = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (dreh) { yaw -= dreh * dt * (keys.ShiftLeft || keys.ShiftRight ? 0.3 : 1.1); zielYaw = null; } pitch = clamp(pitch + nick * dt * 0.8, -0.2, 1.4);
     if (!G.bereit && !ptr.size && (Math.hypot(ball.v.x, ball.v.z) > 2.2)) zielYaw = Math.atan2(-ball.v.x, -ball.v.z); if (zielYaw !== null) { const d = Math.atan2(Math.sin(zielYaw - yaw), Math.cos(zielYaw - yaw)); yaw += d * (1 - Math.exp(-dt * (G.bereit ? 5 : 1.6))); if (Math.abs(d) < 0.004) zielYaw = null; } G.bild(dt, yaw); }
-  shown += (dist - shown) * Math.min(1, dt * 8); e2.copy(ball.p); e2.y += 0.16 + shown * 0.07; snap ? look.copy(e2) : look.lerp(e2, 1 - Math.exp(-dt * 18)); snap = false;
-  let d = shown; const dx = Math.sin(yaw) * Math.cos(pitch), dy = Math.sin(pitch), dz = Math.cos(yaw) * Math.cos(pitch);
+  // eingelocht: die Kamera beugt sich ueber das Loch, bis es weitergeht
+  const drin = G.an && G.fertig && ball.p.y < G.b.loch.y; senk += ((drin ? 1 : 0) - senk) * (1 - Math.exp(-dt * (drin ? 3.2 : 9))); if (!drin && snap) senk = 0; const pk = pitch + (Math.max(1.12, pitch) - pitch) * senk;
+  shown += (dist - shown) * Math.min(1, dt * 8); e2.copy(ball.p); e2.y += (0.16 + shown * 0.07) * (1 - senk); if (drin) e2.y = G.b.loch.y - 0.1; snap ? look.copy(e2) : look.lerp(e2, 1 - Math.exp(-dt * 18)); snap = false;
+  let d = shown + (Math.min(shown, 2.3) - shown) * senk; const dx = Math.sin(yaw) * Math.cos(pk), dy = Math.sin(pk), dz = Math.cos(yaw) * Math.cos(pk);
   // nie durch den Boden schauen
   let y = look.y + dy * d; for (const f of [0.35, 0.7, 1]) y = Math.max(y, look.y + (K.groundAt(look.x + dx * d * f, look.z + dz * d * f, look.y + 0.5) + 0.22 - look.y) / f);
   camera.position.set(look.x + dx * d, y, look.z + dz * d); camera.lookAt(look); camera.updateMatrixWorld(); U.uBallView.value.copy(ball.p).applyMatrix4(camera.matrixWorldInverse);
