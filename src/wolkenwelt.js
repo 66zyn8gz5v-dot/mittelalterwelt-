@@ -4,8 +4,8 @@ import { weltbau, grundthema, Z, noise, lerp, smooth, rng, MB, toon, gruppe, qua
 import { MARMOR, ALMMUSTER, NOISE, WELTORT, FELD } from './muster.js';
 import { tuch, GOLD, HOLZ2, FARBEN } from './minigolf.js';
 import { laubKugel, laubBild } from './bau.js';
-import { W1, W2, W3, W4 } from './weltenplan.js';
-const PI = Math.PI, PLAENE = [W1, W2, W3, W4], TON = ['#e9e2d6', '#ddd4c6', '#f3ede2', '#d3c8ba'], HOLZ = ['#9a7350', '#86623f', '#ab835c'], WOLKEN = -13, KANTE = -2.4;
+import { W1, W2, W3, W4, W5, W6 } from './weltenplan.js';
+const PI = Math.PI, PLAENE = [W1, W2, W3, W4, W5, W6], TON = ['#e9e2d6', '#ddd4c6', '#f3ede2', '#d3c8ba'], HOLZ = ['#9a7350', '#86623f', '#ab835c'], WOLKEN = -13, KANTE = -2.4;
 const insel = (x, z, d) => 3.0 + noise(x * 0.13 + 7, z * 0.13 + 3) * 4.2 - d; // positiv: Land
 const hoehe = (x, z, d) => { let h = (noise(x * 0.17 + 3, z * 0.17) * 1.9 + noise(x * 0.5, z * 0.5 + 9) * 0.3 - 0.1) * smooth(0.9, 5, d); h = lerp(-34, h, smooth(-0.25, 0.25, insel(x, z, d))); for (const P of PLAENE) for (const k of P.KLUEFTE) { const [u, v] = P.lokal(x, z), a = u - k.u, b = v - k.v, l = Math.abs(a * Math.cos(k.wi) + b * Math.sin(k.wi)), q = Math.abs(b * Math.cos(k.wi) - a * Math.sin(k.wi)); if (l < k.l / 2 - 0.05 + (noise(x * 0.8, z * 0.8) - 0.5) * 0.5 && q < 7) h = -34; } return h; };
 const ZEITEN = [

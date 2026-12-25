@@ -4,8 +4,8 @@ import { weltbau, grundthema, Z, noise, lerp, smooth, MB, toon, gruppe, quader, 
 import { BASALT, LAVA, GLUTSTEIN, GESTEIN } from './muster.js';
 import { mitfahrt, setz } from './hindernisse.js';
 import { EISEN, GOLD } from './minigolf.js';
-import { V1, V2, V3 } from './weltenplan.js';
-const PI = Math.PI, PLAENE = [V1, V2, V3], TON = ['#57504f', '#494343', '#655c59', '#3e3939'], HOLZ = ['#4a3a30', '#3d3029', '#584539'], SEE = -0.95, BERG = [16, -58], senke = senken(PLAENE), ab0 = bahnAbstand(PLAENE);
+import { V1, V2, V3, V4, V5, V6 } from './weltenplan.js';
+const PI = Math.PI, PLAENE = [V1, V2, V3, V4, V5, V6], TON = ['#57504f', '#494343', '#655c59', '#3e3939'], HOLZ = ['#4a3a30', '#3d3029', '#584539'], SEE = -0.95, BERG = [16, -58], senke = senken(PLAENE), ab0 = bahnAbstand(PLAENE);
 // Lavastroeme laufen vom Krater herab: Winkel um den Berg
 const strom = (x, z) => { const dx = x - BERG[0], dz = z - BERG[1], r = Math.hypot(dx, dz), a = Math.atan2(dz, dx) + (noise(r * 0.16, 7) - 0.5) * 0.7; let m = 0; for (const [w, b] of [[1.35, 1.0], [2.25, 0.8], [0.45, 0.85], [3.6, 1.1], [5.2, 1.0]]) { const d = Math.abs(Math.atan2(Math.sin(a - w), Math.cos(a - w))) * r; m = Math.max(m, 1 - smooth(b * (0.8 + r * 0.03), b * (1.5 + r * 0.045), d)); } return r > 34 ? 0 : m * smooth(3, 5, r); };
 const hoehe = (x, z, d) => { const k = 3.4 + noise(x * 0.1 + 7, z * 0.1 + 3) * 7; let h = (noise(x * 0.17 + 3, z * 0.17) * 2.4 + noise(x * 0.55, z * 0.55 + 9) * 0.6 - 0.5) * smooth(0.9, 5, d); h = lerp(h, -3.6, smooth(k, k + 2.6, d)); const r = Math.hypot(x - BERG[0], z - BERG[1]), q = Math.max(0, 1 - r / 36); if (q) { let b = Math.pow(q, 1.75) * 46 * (0.84 + 0.32 * noise(x * 0.12, z * 0.12)) + noise(x * 0.4, z * 0.4) * 1.6 * q; if (r < 6.5) b = Math.min(b, 29 + noise(x * 0.5, z * 0.5) * 1.6 - (1 - smooth(1.5, 6, r)) * 5); b -= strom(x, z) * 0.9; h = Math.max(h, lerp(-3.6, b, smooth(0, 0.12, q))); h = lerp(h, Math.min(h, 0.2), 1 - smooth(1.5, 5, d)); } const f = Math.hypot(x, z); if (f > 58) h = Math.max(h, Math.pow((f - 58) / 9, 1.3) * 7 * (0.4 + noise(x * 0.12 + 30, z * 0.12)) - 2.5); return senke(x, z, h, 2.8); };

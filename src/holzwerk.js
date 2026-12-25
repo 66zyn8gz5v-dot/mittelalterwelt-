@@ -59,8 +59,10 @@ export function rotblume() {
 }
 
 // Behauener Mauerstein: Laenge in x, Unterkante bei y = 0, Hoehe links und rechts darf verschieden sein (Boeschung)
-export function quader(l, hl, hr, d, saat = 1, rau = 0.016) {
-  const R = rng(saat * 57 + 3), h = Math.max(hl, hr), r = Math.min(0.05, h * 0.28, l * 0.28), g = new THREE.BoxGeometry(2, 2, 2, 3, 3, 3).toNonIndexed(), p = g.attributes.position, half = [l / 2, h / 2, d / 2], N = [], F = [], mal = {};
+// Flaechen, die nie zu sehen sind, weglassen: BoxGeometry-Gruppen 2 und 3 sind Ober- und Unterseite
+function ohneDeckel(g, weg) { if (weg) { const i = [...g.index.array], [o, u] = [g.groups[2], g.groups[3]]; g.setIndex([...i.slice(0, o.start), ...i.slice(u.start + u.count)]); } return g.toNonIndexed(); }
+export function quader(l, hl, hr, d, saat = 1, rau = 0.016, seiten = false) { // seiten: ohne Ober- und Unterseite, fuer Steine mitten in der Mauer
+  const R = rng(saat * 57 + 3), h = Math.max(hl, hr), r = Math.min(0.05, h * 0.28, l * 0.28), g = ohneDeckel(new THREE.BoxGeometry(2, 2, 2, 3, 3, 3), seiten), p = g.attributes.position, half = [l / 2, h / 2, d / 2], N = [], F = [], mal = {};
   const stufe = (a, k) => { const w = p.array[k * 3 + a], H = half[a]; return Math.abs(w) > 0.99 ? Math.sign(w) * H : Math.sign(w) * (H - r); };
   for (let i = 0; i < p.count; i++) { const v = [0, 1, 2].map(a => stufe(a, i)), q = v.map((w, a) => Math.max(r - half[a], Math.min(half[a] - r, w))), n = v.map((w, a) => w - q[a]), L = Math.hypot(...n) || 1, k = v.map(w => w.toFixed(3)).join(), z = mal[k] ||= [R() - 0.5, R() - 0.5, R() - 0.5];
     const o = q.map((w, a) => w + n[a] / L * r + z[a] * rau * 2), t = (o[0] / l + 0.5), hh = hl + (hr - hl) * t; p.setXYZ(i, o[0], (o[1] / h + 0.5) * hh, o[2]); N.push(n[0] / L + z[0] * 0.35, n[1] / L + z[1] * 0.35, n[2] / L + z[2] * 0.35); const f = 0.86 + z[1] * 0.16 + (o[1] / h) * 0.2; F.push(f, f, f); }

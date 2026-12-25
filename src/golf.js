@@ -1,12 +1,13 @@
 // Golfspiel: zielen, Kraft waehlen, Bahnwertung, Zuruecksetzen, Einlochen
 import * as THREE from 'three';
+import { zielpfeil } from './pfeil.js';
 const $ = id => document.getElementById(id), VMAX = 25, KEY = 'mittelalterwelt-golf';
 let best = {}; try { best = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* ohne Speicher geht es auch */ }
 export const tempoAus = k => 1.4 + Math.pow(k, 1.35) * (VMAX - 1.4);
 export function golf({ ball, RAD, setzen, ansicht, meldung, ton }) {
   const G = { an: false, b: null, schlaege: 0, bereit: false, laden: 0, kraft: 0, fertig: false, weg: false, welt: null, runde: null }, letzte = new THREE.Vector3(); let ruhe = 0, abseits = 0, nass = 0, zeit = 0, tGeladen = 0;
   // Zielpfeil
-  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(27), 3)); const pfeil = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0.88, depthTest: false, side: THREE.DoubleSide, fog: false })); pfeil.renderOrder = 9; pfeil.frustumCulled = false; pfeil.visible = false; G.pfeil = pfeil;
+  const pfeil = zielpfeil(); pfeil.visible = false; G.pfeil = pfeil;
   const wer = () => G.runde && G.runde.leute[G.runde.dran];
   const tafel = () => { if (!G.b) return; const r = G.runde; $('g-liste').hidden = !r; if (r) { $('g-liste').textContent = ''; r.leute.forEach((s, i) => { const e = document.createElement('li'), n = document.createElement('b'); e.style.setProperty('--f', s.farbe); if (i === r.dran && !G.fertig) e.className = 'dran'; n.textContent = s.name; e.append(n, ` ${i === r.dran ? G.schlaege : s.schlaege}${s.fertig ? ' ✓' : ''}`); $('g-liste').append(e); }); } $('g-name').textContent = G.b.name; $('g-stand').textContent = `Schläge: ${G.schlaege}  ·  Par ${G.b.par}`; };
   const knopf = () => { $('b-schlag').disabled = !G.bereit; $('b-schlag').firstElementChild.textContent = G.bereit ? (G.laden ? 'Loslassen' : 'Schlag halten') : 'Ball rollt …'; };
@@ -17,6 +18,8 @@ export function golf({ ball, RAD, setzen, ansicht, meldung, ton }) {
   G.ende = () => { if (!G.an) return; G.an = false; pfeil.visible = false; if (G.b && !G.b.immer) G.b.g.visible = false; if (G.welt.K.spiel) G.welt.K.spiel.bahn = null; $('golf').hidden = true; $('g-ende').hidden = true; };
   G.schlag = (yaw, k) => { if (!G.an || !G.bereit || G.fertig) return false; letzte.copy(ball.p); const v = tempoAus(k); ball.v.set(-Math.sin(yaw) * v, 0, -Math.cos(yaw) * v); G.schlaege++; G.bereit = false; G.laden = 0; G.kraft = 0; ruhe = abseits = nass = zeit = 0; $('g-tipp').textContent = ''; ton('schlag', k); try { navigator.vibrate?.(12 + k * 25); } catch { /* egal */ } tafel(); knopf(); return true; };
   G.halten = () => { if (G.an && G.bereit && !G.laden) { G.laden = 1; tGeladen = 0; G.kraft = 0; $('g-balken').classList.add('da'); knopf(); } };
+  // Ziehen: Ball anfassen und nach hinten ziehen, z = 0..1 ist die Zugstrecke
+  G.ziehen = z => { if (!G.an || !G.bereit) return false; if (!G.laden) { G.halten(); G.laden = 2; } if (G.laden === 2) G.kraft = Math.pow(z, 1.35); return G.laden === 2; };
   const leer = () => { $('g-balken').classList.remove('da', 'voll'); ton('spannen', 0); };
   G.abbrechen = () => { G.laden = 0; G.kraft = 0; leer(); knopf(); };
   G.los = yaw => { if (!G.laden) return; const k = G.kraft; leer(); if (k < 0.03) G.abbrechen(); else G.schlag(yaw, k); };
@@ -43,8 +46,8 @@ export function golf({ ball, RAD, setzen, ansicht, meldung, ton }) {
     ton('loch'); $('g-titel').textContent = n === 1 ? 'Hole-in-one!' : n < p ? 'Unter Par!' : n === p ? 'Genau Par' : 'Eingelocht'; $('g-text').textContent = `${n} ${n === 1 ? 'Schlag' : 'Schläge'} auf „${G.b.name}“, Par ${p}. Dein Bestwert: ${best[G.b.id]}.`; setTimeout(() => { if (G.fertig && G.an) $('g-ende').hidden = false; }, 900); $('b-schlag').firstElementChild.textContent = 'Eingelocht'; $('b-schlag').disabled = true; }
   G.bestwert = id => best[id];
   G.bild = (dt, yaw) => { if (!G.an) return; if (G.laden) { // erst sachte, dann immer schneller; oben kurz halten, dann laesst die Kraft wieder nach
-      tGeladen += dt; const T = 2.1, f = tGeladen % (T * 2 + 0.25), x = f < T ? f / T : f < T + 0.25 ? 1 : 1 - (f - T - 0.25) / T; G.kraft = Math.pow(x, 1.7); $('g-balken').style.setProperty('--k', G.kraft); $('g-balken').classList.toggle('voll', G.kraft > 0.9); ton('spannen', G.kraft); }
+      if (G.laden === 1) { tGeladen += dt; const T = 2.1, f = tGeladen % (T * 2 + 0.25), x = f < T ? f / T : f < T + 0.25 ? 1 : 1 - (f - T - 0.25) / T; G.kraft = Math.pow(x, 1.7); } $('g-balken').style.setProperty('--k', G.kraft); $('g-balken').classList.toggle('voll', G.kraft > 0.9); ton('spannen', G.kraft); }
     const L = G.b.loch, d = Math.hypot(ball.p.x - L.x, ball.p.z - L.z); G.b.fahne.position.y += (L.y + (d < 5 || G.fertig ? 2.6 : 0) - G.b.fahne.position.y) * Math.min(1, dt * 4);
-    pfeil.visible = G.bereit && !G.fertig; if (pfeil.visible) { const l = 1.3 + G.kraft * 5, a = pg.attributes.position, fx = -Math.sin(yaw), fz = -Math.cos(yaw), y = ball.p.y - RAD + 0.05, s = 0.32, P = (u, w) => [ball.p.x + fx * u - fz * w, y, ball.p.z + fz * u + fx * w], q = [P(s, -0.05), P(s, 0.05), P(l, 0.08), P(s, -0.05), P(l, 0.08), P(l, -0.08), P(l, -0.26), P(l, 0.26), P(l + 0.55, 0)]; q.forEach((r, i) => a.setXYZ(i, ...r)); a.needsUpdate = true; pfeil.material.color.setHSL(0.13 - G.kraft * 0.13, 0.95, 0.8 - G.kraft * 0.25); } };
+    pfeil.visible = G.bereit && !G.fertig; if (pfeil.visible) pfeil.zeichne(G.welt.K, ball.p, ball.p.y - RAD, yaw, G.kraft, dt); };
   return G;
 }

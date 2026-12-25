@@ -1,5 +1,5 @@
 // Die Landkarte: Hoehen, Wege, Bach, Lichtungen und Hindernisse. Reine Daten, ohne Grafik.
-import { bedeckt, mulde, teichstand, MUEHLE, welt as mgWelt, B2, B3, B4, B5, PLAENE, schubAus } from './minigolfplan.js';
+import { bedeckt, mulde, teichstand, MUEHLE, welt as mgWelt, B2, B3, B4, B5, B6, PLAENE, schubAus } from './minigolfplan.js';
 export const SIZE = 240, HALF = SIZE / 2, RES = 256, MASK = 512, WATER = -0.6;
 
 export function rng(seed) {
@@ -34,7 +34,7 @@ export const LICHTUNGEN = [
   { name: 'Unter der Burg', a: [-10, -48], b: [12, -50], r: 9 },
 ];
 // die kleineren Bahnen liegen eben auf eigenen Lichtungen, Bahn 1 (Waldrand) hat Vorrang
-LICHTUNGEN.push(...[B2, B3, B4, B5].map(P => ({ name: P.name, a: P.welt(-6, 0), b: P.welt(4, 0), r: P.r, eben: 1 })));
+LICHTUNGEN.push(...[B2, B3, B4, B5, B6].map(P => ({ name: P.name, a: P.welt(-6, 0), b: P.welt(4, 0), r: P.r, eben: 1 })));
 
 export const ORTE = {
   start: { name: 'Waldlichtung', x: 0, z: 62, yaw: 0 },
