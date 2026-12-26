@@ -20,7 +20,7 @@ Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute
 - **Höhle**: Tropfsteine, leuchtende Kristalle, See, altes Bergwerk. Bahn 1 (Par 7): Kristalle, Stampfer, fahrende Loren, Stollen; Abkürzung mit der Lore. Bahn 2 (Par 5): durch das Drachengerippe, Goldhaufen, Brücke über die Kluft.
 - Bahnverläufe stehen als kurze Wegbeschreibung in `src/weltenplan.js`; Banden und Stufen entstehen daraus von selbst.
 
-- Jede Umgebung hat jetzt sechs Bahnen, zusammen 60. Die Höhle ist dafür gewachsen, Bahn 6 im Wald liegt unter dem Baumhaus.
+- Jede Umgebung hat jetzt sechs Bahnen, zusammen 66. Die Höhle ist dafür gewachsen, Bahn 6 im Wald liegt unter dem Baumhaus.
 - **Pirateninsel** (6 Bahnen): Palmen, Totenkopffelsen, Schiff; Abkürzungen mit der Kanone.
 - **Wolkenreich** (6): schwebende Inseln mit Marmorbahnen, Tempel, Ballons, Regenbogen.
 - **Spukmoor** (6): nebliger Friedhof, Spukhaus, Sensenpendel, Särge; ein Gespenst trägt den Ball.
@@ -28,6 +28,7 @@ Ball: Hut, Muster und Farbe sind frei kombinierbar. Gegeneinander: 2 bis 4 Leute
 - **Wüste** (6): Pyramiden, Tempelruine mit Sphinx, Oase mit Zelten. Bahn 6 führt durch eine begehbare Pyramide: innen Fackeln, Säulen und Sarkophage, die Außenhülle wird unsichtbar, sobald der Ball drin ist. Treibsand (`zaeh` im Bahnplan) bremst den Ball stark. Abkürzungen: fliegender Teppich auf Bahn 1, Sandwirbel auf Bahn 5.
 - **Unterwasserwelt** (6): Korallenriff, versunkener Tempel, gesunkenes Schiff, Lichtnetze auf allem (`unterWasser` in `bau.js`). Strömungen schieben den Ball. Abkürzungen: U-Boot auf Bahn 1, Blasenquelle auf Bahn 5. Keine Fische, weil Tiere auf Wunsch entfernt sind.
 - **Hochland** (6): die Welt der langen Bahnen (73 bis 120 m, Par 5 bis 8). Heidehügel, langer See mit Steg und Kahn, Burgruine, Steinkreis, Trockenmauern, Kiefern und Birken. Das Gelände schmiegt sich an die Bahnhöhe an (`bahnhoehe` in `src/hochland.js`). Abkürzung: Kanone auf Bahn 5.
+- **Turnierplatz / Action-Golf** (6): Stechbahn, Tribünen, Zelte und Burg. Schwungpfeile, Sprungbretter über Gräben (werfen immer sicher hinüber), Loopings, Prelltrommeln (der Stoß wird je Schlag schwächer), Stechpuppen und ein Katapult als Abkürzung auf Bahn 3 und 6. Bauteile in `src/action.js`; was den Ball trägt, steht in `W.reiter`.
 - Alle Welten teilen sich ein Wasser (`src/wasser.js`): Wellen, Himmelsspiegelung, Sonnenglitzern, klares Flachwasser, Schaum am Ufer. Wunsch: recht realistisch.
 
 Tiere sind auf Wunsch entfernt, der Waldboden ist überwiegend Rasen.

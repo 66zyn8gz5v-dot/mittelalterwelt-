@@ -14,7 +14,8 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/bahnbau.js`, `src/weltenplan.js` | Bahnen aus Wegbeschreibungen, Grundrisse aller Umgebungen außer Wald |
 | `src/bahnwerk.js`, `src/waldbahnen.js` | Hindernisse und Abkürzungen aus dem Plan, Aussehen der Waldbahnen 4 und 5 |
 | `src/weltenbau.js` | Gemeinsamer Baukasten für Umgebungen: Gelände, Meer, Himmel, Streuung |
-| `src/pirateninsel.js`, `src/wolkenwelt.js`, `src/spukwelt.js`, `src/vulkanwelt.js`, `src/wuestenwelt.js`, `src/seewelt.js`, `src/hochland.js` | Pirateninsel, Wolkenreich, Spukmoor, Vulkan, Wüste, Unterwasserwelt, Hochland mit langen Bahnen |
+| `src/pirateninsel.js`, `src/wolkenwelt.js`, `src/spukwelt.js`, `src/vulkanwelt.js`, `src/wuestenwelt.js`, `src/seewelt.js`, `src/hochland.js`, `src/turnier.js` | Pirateninsel, Wolkenreich, Spukmoor, Vulkan, Wüste, Unterwasserwelt, Hochland mit langen Bahnen, Turnierplatz (Action-Golf) |
+| `src/action.js` | Sprungbrett, Looping, Prelltrommel, Stechpuppe, Katapult |
 | `src/ballmode.js`, `src/huete.js` | Ballmuster und Auswahl, alle Hüte mit ihren Stoffen |
 | `src/schiffbau.js`, `src/wasser.js`, `src/windgras.js` | Schiffe und Wracks aus einzelnen Planken, Wasser für alle Welten, Gras, Schilf und Tang |
 | `src/wasser.js` | gemeinsames Wasser aller Welten |

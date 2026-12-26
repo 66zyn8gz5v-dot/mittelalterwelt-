@@ -6,7 +6,7 @@ import { sound, spur } from './leben.js';
 import { golf } from './golf.js';
 import { figur, wahl, merke, vorschau, MUSTER, HUETE, TOENE } from './ballmode.js';
 // Die Karten werden erst geladen, wenn man sie braucht
-const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js'), eis: () => import('./eiswelt.js'), hoehle: () => import('./hoehlenwelt.js'), pirat: () => import('./pirateninsel.js'), wolke: () => import('./wolkenwelt.js'), spuk: () => import('./spukwelt.js'), vulkan: () => import('./vulkanwelt.js'), wueste: () => import('./wuestenwelt.js'), see: () => import('./seewelt.js'), hochland: () => import('./hochland.js') }, welten = {};
+const KARTEN = { alpen: () => import('./alpen/welt.js'), wald: () => import('./waldwelt.js'), eis: () => import('./eiswelt.js'), hoehle: () => import('./hoehlenwelt.js'), pirat: () => import('./pirateninsel.js'), wolke: () => import('./wolkenwelt.js'), spuk: () => import('./spukwelt.js'), vulkan: () => import('./vulkanwelt.js'), wueste: () => import('./wuestenwelt.js'), see: () => import('./seewelt.js'), hochland: () => import('./hochland.js'), turnier: () => import('./turnier.js') }, welten = {};
 let W = null, K = null, scene = null;
 
 const $ = id => document.getElementById(id), canvas = $('bild');
@@ -52,10 +52,10 @@ const keys = {}, stick = { x: 0, y: 0 }; let yaw = 0, pitch = 0.3, dist = 2.3, s
 const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), nrm = new THREE.Vector3();
 
 // Golf: eigene Regeln, sobald eine Bahn gespielt wird
-const G = golf({ ball, RAD, setzen: o => reise(o, true), ansicht: a => { zielYaw = a; }, meldung: t => zeige(t), ton: (n, k) => audio?.[n]?.(k) }); let START = /[?&]karte=(alpen|eis|hoehle|pirat|wolke|spuk|vulkan|wueste|see|hochland)/.exec(location.search)?.[1] || 'wald'; let zielYaw = null;
+const G = golf({ ball, RAD, setzen: o => reise(o, true), ansicht: a => { zielYaw = a; }, meldung: t => zeige(t), ton: (n, k) => audio?.[n]?.(k) }); let START = /[?&]karte=(alpen|eis|hoehle|pirat|wolke|spuk|vulkan|wueste|see|hochland|turnier)/.exec(location.search)?.[1] || 'wald'; let zielYaw = null;
 const boden = (x, z, y) => G.boden(K, x, z, y);
 function step(dt) {
-  if (G.an && G.vorher(dt)) return;
+  if (G.an && G.vorher(dt)) { if (ball.wirbel) { e1.set(ball.v.z, 0, -ball.v.x).normalize(); spin.premultiply(q1.setFromAxisAngle(e1, ball.wirbel * dt)).normalize(); } return; }
   const { p, v } = ball; let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y; if (G.an) ix = iz = 0;
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; } const s = Math.sin(yaw), c = Math.cos(yaw), acc = (ball.ground ? 15 : 5) * (keys.ShiftLeft || keys.ShiftRight || Math.hypot(stick.x, stick.y) > 0.97 ? 1.7 : 1);
   v.x += (ix * c + iz * s) * acc * dt; v.z += (-ix * s + iz * c) * acc * dt; v.y -= 13 * dt;
@@ -74,7 +74,7 @@ function step(dt) {
   }
   // in Mulden stoesst die Kugel seitlich an: acht Punkte unter dem Ball pruefen
   if (ball.ground) for (let i = 0; i < 8; i++) { const d = RAD * 0.72, h = boden(p.x + Math.cos(i * 0.785) * d, p.z + Math.sin(i * 0.785) * d, p.y - RAD), y = h + RAD * 0.694; if (y > p.y && y - p.y < 0.12) p.y = y; }
-  for (const o of K.collidersNear(p.x, p.z)) { if (o.bahn && o.bahn !== K.spiel?.bahn) continue; const h = K.hit(o, p, RAD); if (!h) continue; nrm.set(h[0], h[1], h[2]); p.addScaledVector(nrm, h[3]); const vn = v.dot(nrm) - (o.om ? o.om * ((p.z - o.z) * h[0] - (p.x - o.x) * h[2]) : 0) - (o.vx ? o.vx * h[0] + o.vz * h[2] : 0); if (vn < 0) { v.addScaledVector(nrm, -vn * (h[1] > 0.7 ? (vn < -2 ? 1.35 : 1) : 1.68)); if (vn < -1.2) audio?.bump(-vn); } if (h[1] > 0.6) ball.ground = true; }
+  for (const o of K.collidersNear(p.x, p.z)) { if (o.bahn && o.bahn !== K.spiel?.bahn) continue; const h = K.hit(o, p, RAD); if (!h) continue; nrm.set(h[0], h[1], h[2]); p.addScaledVector(nrm, h[3]); const vn = v.dot(nrm) - (o.om ? o.om * ((p.z - o.z) * h[0] - (p.x - o.x) * h[2]) : 0) - (o.vx ? o.vx * h[0] + o.vz * h[2] : 0); if (vn < 0) { v.addScaledVector(nrm, -vn * (h[1] > 0.7 ? (vn < -2 ? 1.35 : 1) : 1.68)); if (o.prall && h[1] < 0.6 && vn < -0.4) { ball.np = (ball.np || 0) + 1; v.addScaledVector(nrm, o.prall * Math.pow(0.8, ball.np)); o.stoss(); } if (vn < -1.2) audio?.bump(-vn); } if (h[1] > 0.6) ball.ground = true; }
   if (K.TIEFE && p.y < K.TIEFE && !G.an) reise(K.ORTE.start); const r = Math.hypot(p.x, p.z), g0 = K.GRENZE; if (r > g0) { p.x *= g0 / r; p.z *= g0 / r; const vr = (v.x * p.x + v.z * p.z) / g0; if (vr > 0) { v.x -= vr * p.x / g0 * 1.5; v.z -= vr * p.z / g0 * 1.5; } }
   e1.set(v.z, 0, -v.x); const w = e1.length(); if (w > 0.001) spin.premultiply(q1.setFromAxisAngle(e1.divideScalar(w), w / RAD * dt)).normalize();
   if (G.an) G.schritt(dt);
@@ -142,7 +142,7 @@ function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
 async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
 // Umgebung waehlen: im Startmenue laeuft die gewaehlte Welt gleich im Hintergrund, im Spiel geht es auf Bahn 1 weiter
-const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Pirateninsel', wolke: 'Wolkenreich', spuk: 'Spukmoor', vulkan: 'Vulkan', wueste: 'Wüste', see: 'Unterwasser', hochland: 'Hochland' }, ANZAHL = { wald: 6, eis: 6, hoehle: 6, pirat: 6, wolke: 6, spuk: 6, vulkan: 6, wueste: 6, see: 6, hochland: 6 }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
+const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Pirateninsel', wolke: 'Wolkenreich', spuk: 'Spukmoor', vulkan: 'Vulkan', wueste: 'Wüste', see: 'Unterwasser', hochland: 'Hochland', turnier: 'Action-Golf' }, ANZAHL = { wald: 6, eis: 6, hoehle: 6, pirat: 6, wolke: 6, spuk: 6, vulkan: 6, wueste: 6, see: 6, hochland: 6, turnier: 6 }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
 const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
 async function waehle(name) { if (laedt || name === W?.name) return; START = name; malWelt(); if (mode === 'spiel') { bahnenAuf(false); zeige(`${WELTEN[name]} lädt …`); await wechseln(name); golfStart(W.bahnen[0]); return; }
   for (const k of KNOEPFE) $(k).disabled = true; try { await wechseln(name, t => { $('b-los').textContent = t; }); } catch (e) { console.error(e); START = W.name; malWelt(); } $('b-los').textContent = 'Golf spielen'; for (const k of KNOEPFE) $(k).disabled = false; }
