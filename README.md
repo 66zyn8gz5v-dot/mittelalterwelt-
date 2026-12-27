@@ -4,7 +4,7 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 
 **Starten:** Der Ordner braucht einen kleinen Webserver, zum Beispiel `python3 -m http.server`, dann `http://localhost:8000` öffnen. Es gibt keinen Bauschritt.
 
-**Golf:** Maus ziehen oder A und D zum Zielen, Leertaste oder Schlagknopf halten und loslassen zum Schlagen, R setzt zurück (ein Strafschlag).
+**Golf:** Wie eine Schleuder: irgendwo auf den Bildschirm drücken, nach hinten ziehen, loslassen. Der Ball fliegt entgegen der Zugrichtung, je weiter gezogen, desto kräftiger. Zwei Finger, rechte Maustaste oder A und D drehen die Sicht; die Kamera folgt sonst dem Verlauf der Bahn. Leertaste halten geht auch, R setzt zurück (ein Strafschlag). Alles Weitere steckt im Menüknopf oben links.
 
 **Freies Rollen:** W A S D rollen, Leertaste hüpfen, Umschalt schneller, Maus ziehen umschauen, Mausrad zoomen. Am Handy links ziehen zum Rollen, rechts ziehen zum Umschauen.
 
@@ -33,7 +33,8 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/bau.js` | Baukasten für Formen und Zeichentrick-Material |
 | `src/natur.js` | Gelände, Bäume, Gras, Wasser, Himmel |
 | `src/bauten.js` | Burg, Mühle, Baumwipfelpfad |
-| `src/leben.js` | Feuer, Rauch, Blätter, Klang |
+| `src/leben.js` | Feuer, Rauch, Blätter |
+| `src/klang.js` | Abschlag, Bande, Loch, Umgebungsgeräusche, Hintergrundmusik (alles berechnet) |
 | `src/main.js` | Ballphysik, Kamera, Bedienung |
 
 Der Plan steht in [KONZEPT.md](KONZEPT.md).

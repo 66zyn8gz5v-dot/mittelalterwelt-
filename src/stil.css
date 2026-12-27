@@ -40,7 +40,10 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 h1{font:600 clamp(46px,5.2vw,64px)/1 "Grenze Gotisch",Georgia,serif;margin-block:0 6px;text-wrap:balance;text-shadow:0 3px 14px #07120bcc}
 p{margin-block:0 16px;text-wrap:pretty}
 #hilfe{margin-top:6px;margin-bottom:0;font-size:17px;opacity:.88}
-#leiste{position:fixed;top:14px;left:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap}
+#leiste{position:fixed;top:14px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-height:calc(100% - 28px);overflow:auto}
+#leiste:not(.auf)>button:not(#b-menue){display:none}
+#leiste>button:not(#b-menue){min-width:200px;text-align:left}
+#b-menue{display:grid;place-items:center;width:46px;height:46px;padding:0}
 #orte,#bahnen{position:fixed;top:68px;left:14px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:#102817ee}
 #orte button,#bahnen button{text-align:left;padding:0 12px;background:#24502f;font-size:17px}
 #orte button:hover,#bahnen button:hover{background:#35703f}
@@ -61,12 +64,6 @@ p{margin-block:0 16px;text-wrap:pretty}
 #g-tafel{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;padding:7px 16px;border-radius:10px;background:#102817d9;font-variant-numeric:tabular-nums}
 #g-tipp{margin:0;text-align:center;text-shadow:0 1px 6px #0a1d10}
 #g-tipp:empty{display:none}
-#g-knoepfe{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:640px}
-#g-knoepfe button{padding-inline:12px}
-#b-schlag{position:relative;overflow:hidden;flex:1;max-width:320px;min-height:64px;font-size:21px;background:var(--siegel);touch-action:none}
-#b-schlag:hover{background:#d94a37}
-#b-schlag:disabled{background:#3c4a38;cursor:default}
-#b-schlag span{position:relative;z-index:1;text-shadow:0 1px 3px #0008}
 /* Ladebalken: schlanke Leiste in denselben Farben wie der Pfeil */
 #g-balken{--k:0;position:relative;width:min(340px,80%);height:16px;border-radius:99px;background:#1a120bb8;box-shadow:0 0 0 2.5px #fdf6e2,0 3px 12px #0a1d1099;opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s}
 #g-balken.da{opacity:1;transform:none}
@@ -104,7 +101,6 @@ p{margin-block:0 16px;text-wrap:pretty}
 #g-ende button{display:block;width:100%;margin-top:8px;min-height:50px}
 #g-weiter{background:var(--siegel)!important}
 #golf:has(+#g-ende:not([hidden])){visibility:hidden}
-@media(max-height:520px){#g-tipp{display:none}#g-tafel{position:fixed;right:14px;top:66px}#b-schlag{min-height:52px}#g-ende{padding:12px 20px}#g-ende h2{font-size:34px}#g-ende p{margin-bottom:6px}#g-ende button{min-height:44px;margin-top:6px}}
-@media(max-width:480px){#leiste{gap:6px}#leiste button{padding:0 10px;font-size:16px}#leiste{flex-wrap:nowrap}#leiste button{white-space:nowrap}#g-knoepfe button:not(#b-schlag){font-size:16px;padding-inline:9px}}
+@media(max-height:520px){#g-tipp{display:none}#g-tafel{position:fixed;right:14px;top:66px}#g-ende{padding:12px 20px}#g-ende h2{font-size:34px}#g-ende p{margin-bottom:6px}#g-ende button{min-height:44px;margin-top:6px}}
 
 @media(max-width:560px) and (max-height:720px){#start{gap:7px;padding-top:14px}#umgebung button{height:76px}#start>button{min-height:52px}#start>#b-los{min-height:68px}h1{font-size:42px}#hilfe{font-size:15px}}

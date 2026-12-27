@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from './karte.js';
 import { U } from './bau.js';
-import { sound, spur } from './leben.js';
+import { spur } from './leben.js';
+import { sound } from './klang.js';
 import { golf } from './golf.js';
 import { figur, wahl, merke, vorschau, MUSTER, HUETE, TOENE } from './ballmode.js';
 // Die Karten werden erst geladen, wenn man sie braucht
@@ -11,7 +12,7 @@ let W = null, K = null, scene = null;
 
 const $ = id => document.getElementById(id), canvas = $('bild');
 const touch = matchMedia('(pointer: coarse)').matches, mobile = touch || Math.min(innerWidth, innerHeight) < 500;
-$('hilfe').textContent = touch ? 'Golf: Ball anfassen, nach hinten ziehen und loslassen. Daneben ziehen dreht die Sicht. Frei rollen: links ziehen rollt, rechts ziehen schaut um.' : 'Golf: Ball anklicken, nach hinten ziehen und loslassen. Daneben ziehen oder A und D dreht die Sicht, Leertaste halten geht auch. Frei rollen: W A S D, Leertaste hüpft.';
+$('hilfe').textContent = touch ? 'Golf: Finger irgendwo auflegen, nach hinten ziehen, loslassen. Der Ball fliegt in die Gegenrichtung. Zwei Finger drehen die Sicht. Frei rollen: links ziehen rollt, rechts ziehen schaut um.' : 'Golf: Irgendwo klicken, nach hinten ziehen, loslassen. Der Ball fliegt in die Gegenrichtung. Rechte Maustaste oder A und D drehen die Sicht. Frei rollen: W A S D, Leertaste hüpft.';
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1600);
@@ -69,12 +70,12 @@ function step(dt) {
   if (p.y - RAD * 1.6 < g) {
     let gx = (boden(p.x + e, p.z, g + 0.1) - boden(p.x - e, p.z, g + 0.1)) / (2 * e), gz = (boden(p.x, p.z + e, g + 0.1) - boden(p.x, p.z - e, g + 0.1)) / (2 * e); if (Math.abs(gx) > 1.6 || Math.abs(gz) > 1.6) gx = gz = 0;
     nrm.set(-gx, 1, -gz).normalize(); const soll = g + RAD / nrm.y; // am Hang liegt der Mittelpunkt hoeher
-    if (p.y < soll) { p.y = soll; const vn = v.dot(nrm); if (vn < 0) { v.addScaledVector(nrm, -vn * (vn < -2.2 ? 1.38 : 1)); if (vn < -2.2) audio?.bump(-vn * 0.7); } ball.ground = true; } else if (p.y < soll + 0.03) ball.ground = true;
+    if (p.y < soll) { p.y = soll; const vn = v.dot(nrm); if (vn < 0) { v.addScaledVector(nrm, -vn * (vn < -2.2 ? 1.38 : 1)); if (vn < -2.2) audio?.boden(-vn); } ball.ground = true; } else if (p.y < soll + 0.03) ball.ground = true;
     if (ball.ground && il < 0.05 && v.lengthSq() < 0.06 && nrm.y > 0.93) v.multiplyScalar(0.8);
   }
   // in Mulden stoesst die Kugel seitlich an: acht Punkte unter dem Ball pruefen
   if (ball.ground) for (let i = 0; i < 8; i++) { const d = RAD * 0.72, h = boden(p.x + Math.cos(i * 0.785) * d, p.z + Math.sin(i * 0.785) * d, p.y - RAD), y = h + RAD * 0.694; if (y > p.y && y - p.y < 0.12) p.y = y; }
-  for (const o of K.collidersNear(p.x, p.z)) { if (o.bahn && o.bahn !== K.spiel?.bahn) continue; const h = K.hit(o, p, RAD); if (!h) continue; nrm.set(h[0], h[1], h[2]); p.addScaledVector(nrm, h[3]); const vn = v.dot(nrm) - (o.om ? o.om * ((p.z - o.z) * h[0] - (p.x - o.x) * h[2]) : 0) - (o.vx ? o.vx * h[0] + o.vz * h[2] : 0); if (vn < 0) { v.addScaledVector(nrm, -vn * (h[1] > 0.7 ? (vn < -2 ? 1.35 : 1) : 1.68)); if (o.prall && h[1] < 0.6 && vn < -0.4) { ball.np = (ball.np || 0) + 1; v.addScaledVector(nrm, o.prall * Math.pow(0.8, ball.np)); o.stoss(); } if (vn < -1.2) audio?.bump(-vn); } if (h[1] > 0.6) ball.ground = true; }
+  for (const o of K.collidersNear(p.x, p.z)) { if (o.bahn && o.bahn !== K.spiel?.bahn) continue; const h = K.hit(o, p, RAD); if (!h) continue; nrm.set(h[0], h[1], h[2]); p.addScaledVector(nrm, h[3]); const vn = v.dot(nrm) - (o.om ? o.om * ((p.z - o.z) * h[0] - (p.x - o.x) * h[2]) : 0) - (o.vx ? o.vx * h[0] + o.vz * h[2] : 0); if (vn < 0) { v.addScaledVector(nrm, -vn * (h[1] > 0.7 ? (vn < -2 ? 1.35 : 1) : 1.68)); if (o.prall && h[1] < 0.6 && vn < -0.4) { ball.np = (ball.np || 0) + 1; v.addScaledVector(nrm, o.prall * Math.pow(0.8, ball.np)); o.stoss(); audio?.trommel(); } else if (vn < -0.5) audio?.[h[1] > 0.7 ? 'boden' : 'bump'](-vn); } if (h[1] > 0.6) ball.ground = true; }
   if (K.TIEFE && p.y < K.TIEFE && !G.an) reise(K.ORTE.start); const r = Math.hypot(p.x, p.z), g0 = K.GRENZE; if (r > g0) { p.x *= g0 / r; p.z *= g0 / r; const vr = (v.x * p.x + v.z * p.z) / g0; if (vr > 0) { v.x -= vr * p.x / g0 * 1.5; v.z -= vr * p.z / g0 * 1.5; } }
   e1.set(v.z, 0, -v.x); const w = e1.length(); if (w > 0.001) spin.premultiply(q1.setFromAxisAngle(e1.divideScalar(w), w / RAD * dt)).normalize();
   if (G.an) G.schritt(dt);
@@ -87,7 +88,7 @@ function kamera(dt, t) {
   if (mode === 'titel') { blick = W.titel(camera, t); U.uBallView.value.set(0, 0, 0); return; }
   if (G.an) { // Blick folgt der Bahn oder der Stroemung, bis man selbst dreht
     const dreh = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), nick = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (dreh) { yaw -= dreh * dt * (keys.ShiftLeft || keys.ShiftRight ? 0.3 : 1.1); zielYaw = null; } pitch = clamp(pitch + nick * dt * 0.8, -0.2, 1.4);
-    if (!G.bereit && !ptr.size && (Math.hypot(ball.v.x, ball.v.z) > 2.2)) zielYaw = Math.atan2(-ball.v.x, -ball.v.z); if (zielYaw !== null) { const d = Math.atan2(Math.sin(zielYaw - yaw), Math.cos(zielYaw - yaw)); yaw += d * (1 - Math.exp(-dt * (G.bereit ? 5 : 1.6))); if (Math.abs(d) < 0.004) zielYaw = null; } G.bild(dt, yaw); }
+    if (!G.bereit && !G.fertig && !ptr.size) zielYaw = G.richtung() ?? zielYaw; if (zielYaw !== null) { const d = Math.atan2(Math.sin(zielYaw - yaw), Math.cos(zielYaw - yaw)); yaw += d * (1 - Math.exp(-dt * (G.bereit ? 4 : 2.2))); if (Math.abs(d) < 0.004) zielYaw = null; } G.bild(dt, ziel ?? yaw); }
   // eingelocht: die Kamera beugt sich ueber das Loch, bis es weitergeht
   const drin = G.an && G.fertig && ball.p.y < G.b.loch.y; senk += ((drin ? 1 : 0) - senk) * (1 - Math.exp(-dt * (drin ? 3.2 : 9))); if (!drin && snap) senk = 0; const pk = pitch + (Math.max(1.12, pitch) - pitch) * senk;
   shown += (dist - shown) * Math.min(1, dt * 8); e2.copy(ball.p); e2.y += (0.16 + shown * 0.07) * (1 - senk); if (drin) e2.y = G.b.loch.y - 0.1; snap ? look.copy(e2) : look.lerp(e2, 1 - Math.exp(-dt * 18)); snap = false;
@@ -98,27 +99,28 @@ function kamera(dt, t) {
 }
 
 // ---- Bedienung ----
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code) && mode === 'spiel' && !/BUTTON|INPUT/.test(e.target.tagName)) e.preventDefault(); if (e.target.tagName === 'INPUT' || !$('wahl').hidden) { if (e.code === 'Escape') $('wahl').hidden = true; return; } keys[e.code] = true; if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { if (G.an) G.halten(); else jump = true; } if (e.code === 'KeyR' && !e.repeat && G.an) G.zurueck(true); if (e.code === 'Escape') { orteAuf(false); bahnenAuf(false); G.abbrechen(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code) && mode === 'spiel' && !/BUTTON|INPUT/.test(e.target.tagName)) e.preventDefault(); if (e.target.tagName === 'INPUT' || !$('wahl').hidden) { if (e.code === 'Escape') $('wahl').hidden = true; return; } keys[e.code] = true; if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { if (G.an) G.halten(); else jump = true; } if (e.code === 'KeyR' && !e.repeat && G.an) G.zurueck(true); if (e.code === 'Escape') { orteAuf(false); bahnenAuf(false); menueAuf(false); G.abbrechen(); ziel = null; } });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') G.los(yaw); }); addEventListener('blur', () => { if (G.laden) G.abbrechen(); for (const k in keys) keys[k] = false; });
-const ptr = new Map(); let pinch = 0;
-// Liegt der Finger auf dem Ball? Dann wird gezogen statt umgeschaut
-const amBall = e => { if (!G.an || !G.bereit || G.laden) return false; e2.copy(ball.p).project(camera); return Math.hypot((e2.x + 1) / 2 * innerWidth - e.clientX, (1 - e2.y) / 2 * innerHeight - e.clientY) < (e.pointerType === 'mouse' ? 55 : 80); };
-canvas.addEventListener('pointerdown', e => { if (mode !== 'spiel') return; orteAuf(false); bahnenAuf(false); canvas.setPointerCapture(e.pointerId); zielYaw = null; const move = !G.an && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...ptr.values()].some(p => p.move); if (ptr.size && G.laden === 2) G.abbrechen(); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, move, zug: !ptr.size && !e.button && amBall(e), yaw }); if (move) { $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; } pinch = 0; });
+const ptr = new Map(); let pinch = 0, ziel = null;
+// Schleuder: Finger irgendwo auflegen, ziehen, loslassen. Der Ball fliegt genau entgegen der Zugrichtung (bezogen auf das Bild), die Kamera bleibt dabei stehen.
+// Umschauen: zwei Finger, rechte Maustaste oder A und D; solange der Ball rollt auch ein Finger
+const schleudern = (p, e) => { const dx = e.clientX - p.x0, dy = e.clientY - p.y0, l = Math.hypot(dx, dy); if (l < 8 && G.laden !== 2) return; if (G.ziehen(clamp((l - 8) / clamp(Math.min(innerWidth, innerHeight) * 0.42, 120, 280), 0, 1)) && l > 8) ziel = yaw + Math.atan2(dx, dy); };
+canvas.addEventListener('pointerdown', e => { if (mode !== 'spiel') return; orteAuf(false); bahnenAuf(false); menueAuf(false); canvas.setPointerCapture(e.pointerId); const zug = G.an && G.bereit && !G.laden && !ptr.size && !e.button; if (zug || !G.an || !G.bereit) zielYaw = null; const move = !G.an && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...ptr.values()].some(p => p.move); if (ptr.size) { for (const p of ptr.values()) p.zug = false; if (G.laden === 2) G.abbrechen(); ziel = null; } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, move, zug }); if (move) { $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; } pinch = 0; });
 canvas.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) return;
   if (p.move) { let x = (e.clientX - p.x0) / 50, y = (e.clientY - p.y0) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; $('stick').firstChild.style.transform = `translate(${x * 45}px,${y * 45}px)`; return; }
-  if (p.zug) { if (ptr.size > 1 || !G.bereit) return; const weg = clamp((e.clientY - p.y0 - 10) / clamp(innerHeight * 0.3, 110, 260), 0, 1); if (weg > 0 || G.laden === 2) { if (G.ziehen(weg)) yaw = p.yaw + (e.clientX - p.x0) * 0.0035; } return; }
-  const looks = [...ptr.values()].filter(q => !q.move); const ox = p.x, oy = p.y; p.x = e.clientX; p.y = e.clientY;
-  if (looks.length === 2) { const d = Math.hypot(looks[0].x - looks[1].x, looks[0].y - looks[1].y); if (pinch) dist = clamp(dist * pinch / d, 0.9, 16); pinch = d; return; }
-  const k = (e.pointerType === 'mouse' ? 0.005 : 0.0075) * (G.an && G.bereit ? 0.55 : 1); /* beim Zielen feiner */ yaw -= (p.x - ox) * k; pitch = clamp(pitch + (p.y - oy) * k, -0.45, 1.45); });
-canvas.addEventListener('pointermove', e => { if (!ptr.size && e.pointerType === 'mouse') canvas.style.cursor = mode === 'spiel' && amBall(e) ? 'grab' : ''; });
-const up = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = 0; if (p?.zug && G.laden === 2) { if (e.type === 'pointerup') G.los(yaw); else G.abbrechen(); } if (p?.move) { stick.x = stick.y = 0; $('stick').hidden = true; $('stick').firstChild.style.transform = ''; } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  if (p.zug) { schleudern(p, e); return; }
+  const looks = [...ptr.values()].filter(q => !q.move), ox = p.x, oy = p.y; p.x = e.clientX; p.y = e.clientY;
+  if (looks.length === 2) { const d = Math.hypot(looks[0].x - looks[1].x, looks[0].y - looks[1].y); if (pinch) dist = clamp(dist * pinch / d, 0.9, 16); pinch = d; }
+  const k = (e.pointerType === 'mouse' ? 0.005 : 0.0075) / looks.length; zielYaw = null; yaw -= (p.x - ox) * k; pitch = clamp(pitch + (p.y - oy) * k, -0.45, 1.45); });
+canvas.addEventListener('pointermove', e => { if (!ptr.size && e.pointerType === 'mouse') canvas.style.cursor = mode === 'spiel' && G.an && G.bereit ? 'grab' : ''; });
+const up = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = 0; if (p?.zug && G.laden === 2) { if (e.type === 'pointerup') { schleudern(p, e); G.los(ziel ?? yaw); } else G.abbrechen(); } if (p?.zug) ziel = null; if (p?.move) { stick.x = stick.y = 0; $('stick').hidden = true; $('stick').firstChild.style.transform = ''; } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', e => { e.preventDefault(); dist = clamp(dist * Math.exp(e.deltaY * 0.0012), 0.9, 16); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
+function menueAuf(a) { $('leiste').classList.toggle('auf', a); $('b-menue').setAttribute('aria-expanded', a); }
+$('b-menue').onclick = () => { const a = !$('leiste').classList.contains('auf'); orteAuf(false); bahnenAuf(false); menueAuf(a); }; $('leiste').addEventListener('click', e => { if (e.target.closest('#b-golf,#b-ball2,#b-orte,#g-zurueck,#g-raus')) menueAuf(false); });
 function orteAuf(a) { if (a) bahnenAuf(false); $('orte').hidden = !a; $('b-orte').setAttribute('aria-expanded', a); }
 $('b-orte').onclick = () => orteAuf($('orte').hidden); $('b-zeit').onclick = () => { zeit = (zeit + 1) % 4; $('zeit').textContent = ZEITEN[zeit].n; };
-$('b-ton').onclick = () => { const a = audio ? audio.toggle() : false; $('b-ton').textContent = a ? 'Ton an' : 'Ton aus'; $('b-ton').setAttribute('aria-pressed', a); }; $('b-sprung').onpointerdown = () => { jump = true; };
+$('b-ton').onclick = () => { const a = audio ? audio.toggle() : false; $('b-ton').textContent = a ? 'Ton an' : 'Ton aus'; $('b-ton').setAttribute('aria-pressed', a); }; const malMusik = () => { $('b-musik').textContent = audio && !audio.musik ? 'Musik aus' : 'Musik an'; $('b-musik').setAttribute('aria-pressed', !audio || audio.musik); }; $('b-musik').onclick = () => { audio?.musikUm(); malMusik(); }; $('b-sprung').onpointerdown = () => { jump = true; };
 // ---- Golf-Bedienung ----
-const sk = $('b-schlag'); sk.addEventListener('pointerdown', e => { e.preventDefault(); sk.setPointerCapture(e.pointerId); G.halten(); }); sk.addEventListener('pointerup', e => { const r = sk.getBoundingClientRect(); e.clientY < r.top - 45 || e.clientX < r.left - 45 || e.clientX > r.right + 45 ? G.abbrechen() : G.los(yaw); }); sk.addEventListener('pointercancel', () => G.abbrechen()); sk.addEventListener('contextmenu', e => e.preventDefault());
-sk.addEventListener('keydown', e => { if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { e.preventDefault(); G.halten(); } }); sk.addEventListener('keyup', e => { if (e.code === 'Enter') G.los(yaw); });
 $('g-zurueck').onclick = () => { G.zurueck(true); canvas.focus(); }; $('g-raus').onclick = $('g-frei').onclick = () => { golfEnde(); canvas.focus(); }; $('g-nochmal').onclick = () => { if (runde) { runde.leute.forEach(s => { s.summe -= s.schlaege; }); runde.bahnen--; } golfStart(G.b); }; $('g-weiter').onclick = () => golfStart(W.bahnen[(W.bahnen.indexOf(G.b) + 1) % W.bahnen.length]);
 // ---- Gegeneinander: jeder hat seinen Ball, die der anderen liegen sichtbar auf der Bahn ----
 G.sprung = () => { snap = true; }; G.wechsel = r => { const s = r.leute[r.dran]; fig.zieh(s); r.leute.forEach((x, i) => { const f = andere[i] ||= figur(RAD, x); f.zieh(x); f.g.visible = i !== r.dran && !!x.p && !x.fertig; if (x.p) f.g.position.copy(x.p); scene.add(f.g); }); for (let i = r.leute.length; i < andere.length; i++) andere[i].g.visible = false; };
@@ -140,7 +142,7 @@ function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l
   const knopf = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('orte').append(b); return b; };
   for (const o of ziele) knopf(o.name, () => { reise(o); orteAuf(false); canvas.focus(); }); }
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
-async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W.daten); } catch { audio = null; } reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
+async function los(name, spielen) { $('b-los').disabled = $('b-frei').disabled = $('b-gegen').disabled = $('b-ball').disabled = true; await wechseln(name, t => { $('b-los').textContent = t; }); mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; try { audio ||= sound(() => W); } catch { audio = null; } malMusik(); reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); }
 // Umgebung waehlen: im Startmenue laeuft die gewaehlte Welt gleich im Hintergrund, im Spiel geht es auf Bahn 1 weiter
 const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Pirateninsel', wolke: 'Wolkenreich', spuk: 'Spukmoor', vulkan: 'Vulkan', wueste: 'Wüste', see: 'Unterwasser', hochland: 'Hochland', turnier: 'Action-Golf' }, ANZAHL = { wald: 6, eis: 6, hoehle: 6, pirat: 6, wolke: 6, spuk: 6, vulkan: 6, wueste: 6, see: 6, hochland: 6, turnier: 6 }, KNOEPFE = ['b-los', 'b-frei', 'b-gegen', 'b-ball'];
 const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
@@ -170,7 +172,7 @@ async function wechseln(name, sag) {
   function loop(now) {
     requestAnimationFrame(loop); if (laedt) { last = now; return; }
     const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; t += dt; U.uTime.value = t;
-    if (mode === 'spiel') { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ballMesh.position.copy(ball.p); fig.kugel.quaternion.copy(spin); if (G.laden) { const k = G.kraft, z = k * k * 0.012; q1.setFromAxisAngle(e1.set(Math.cos(yaw), 0, -Math.sin(yaw)), dt * (2 + k * 26)); spin.premultiply(q1).normalize(); ballMesh.position.x += Math.sin(yaw) * k * 0.14 + (Math.random() - 0.5) * z; ballMesh.position.z += Math.cos(yaw) * k * 0.14 + (Math.random() - 0.5) * z; } fig.bild(dt, ball.v, yaw); kontakt(); spur.v = Math.hypot(ball.v.x, ball.v.z); spur.ground = ball.ground; spur.wet = ball.wet;
+    if (mode === 'spiel') { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ballMesh.position.copy(ball.p); fig.kugel.quaternion.copy(spin); if (G.laden) { const k = G.kraft, z = k * k * 0.012, sy = ziel ?? yaw; q1.setFromAxisAngle(e1.set(Math.cos(sy), 0, -Math.sin(sy)), dt * (2 + k * 26)); spin.premultiply(q1).normalize(); ballMesh.position.x += Math.sin(sy) * k * 0.14 + (Math.random() - 0.5) * z; ballMesh.position.z += Math.cos(sy) * k * 0.14 + (Math.random() - 0.5) * z; } fig.bild(dt, ball.v, yaw); kontakt(); spur.wet = ball.wet;
       if (++n % 30 === 0 && !G.an) for (const o of ziele) if (!o.r && Math.hypot(ball.p.x - o.x, ball.p.z - o.z) < 7 && (!o.y || Math.abs(ball.p.y - o.y) < 9) && letzter !== o.name) { letzter = o.name; zeige(o.name); break; } }
     kamera(dt, t); licht(Math.min(1, dt * 1.6));
     const f = mode === 'spiel' ? ball.p : blick; U.uBall.value.copy(ball.p); U.uCenter.value.set(f.x - Math.sin(yaw) * 5, f.z - Math.cos(yaw) * 5); const weit = K.SICHT > 1 && mode !== 'spiel';
@@ -178,7 +180,7 @@ async function wechseln(name, sag) {
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
     W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b);
     if (q < 0.8) { renderer.shadowMap.autoUpdate = false; bilder++; if (bilder % 2) renderer.shadowMap.needsUpdate = true; } // schwache Geraete: Schatten nur jedes zweite Bild
-    audio?.update(ball.p, Math.hypot(ball.v.x, ball.v.z), ball.ground, jetzt.night, t); renderer.render(scene, camera);
+    audio?.update(jetzt.night); renderer.render(scene, camera);
     // zu langsame Geraete bekommen weniger Gras und eine groebere Aufloesung
     slow = slow * 0.97 + raw * 0.03; if (t > 4 && slow > 0.027 && q > 0.45) { q -= 0.18; W.setGrass(q); ratio = Math.max(0.8, ratio * 0.84); size(); slow = 0.018; }
   }

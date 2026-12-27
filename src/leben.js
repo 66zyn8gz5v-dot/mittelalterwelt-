@@ -1,4 +1,4 @@
-// Feuer, Rauch, Gluehwuermchen, Lichtstrahlen und Klang
+// Feuer, Rauch, Gluehwuermchen, Lichtstrahlen
 import * as THREE from 'three';
 import { rng, lerp, smooth, noise, clamp } from './karte.js';
 import { U, Bau, toon } from './bau.js';
@@ -30,7 +30,7 @@ function flammen(scene, feuer) {
     fragmentShader: 'varying vec2 u; varying float a; void main(){ if (length(u) > 1.) discard; gl_FragColor = vec4(mix(vec3(1.,.35,.08), vec3(1.,.85,.4), a) * min(1., a * 2.), 1.); }' }), 4);
 }
 // Springbrunnen, fallende Blaetter, Staub hinter dem Ball und Ringe im Wasser
-export const spur = { v: 0, ground: false, wet: false, y: 0 };
+export const spur = { wet: false, y: 0 };
 const draussen = [];
 function kleinkram(scene, mobile, alt, K) {
   const o = new THREE.Object3D(), c = new THREE.Color(), nd = 96;
@@ -38,7 +38,6 @@ function kleinkram(scene, mobile, alt, K) {
   const nl = mobile ? 40 : 110, lg = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(0.13, 0.2, 1, 1); lg.index = q.index; lg.setAttribute('position', q.attributes.position); lg.setAttribute('uv', q.attributes.uv); lg.setAttribute('r', new THREE.InstancedBufferAttribute(new Float32Array(nl * 4).map(() => R()), 4)); lg.instanceCount = nl;
   const leaves = new THREE.Mesh(lg, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uBall: U.uBall, uNight: U.uNight }, vertexShader: `attribute vec4 r; uniform float uTime; uniform vec3 uBall; varying vec2 u; varying float k; void main(){ u = uv * 2. - 1.; k = r.w; vec3 L = vec3(36., 13., 36.); vec3 p = r.xyz * L + vec3(uTime * .7 + sin(uTime * 1.1 + r.w * 30.) * .8, -uTime * (.55 + r.w * .5), cos(uTime * .9 + r.w * 20.) * .8); p = mod(p - uBall + L * .5, L) - L * .5 + uBall; float a = uTime * (1.2 + r.w * 2.) + r.x * 9., b = sin(uTime * 1.7 + r.y * 9.) * 1.1; vec3 q = position; q.yz = mat2(cos(b), sin(b), -sin(b), cos(b)) * q.yz; q.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * q.xz; gl_Position = projectionMatrix * viewMatrix * vec4(p + q, 1.); }`,
     fragmentShader: 'uniform float uNight; varying vec2 u; varying float k; void main(){ if (abs(u.x) > (1. - u.y * u.y) * .85) discard; vec3 c = k < .4 ? vec3(.86,.62,.16) : k < .7 ? vec3(.83,.40,.14) : vec3(.55,.68,.20); c *= abs(u.x) < .1 ? .8 : 1.; gl_FragColor = vec4(c * mix(1., .4, uNight), 1.); }' })); leaves.frustumCulled = false; scene.add(leaves);
-  const np = 46, puffs = [], pm = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial(), np); for (let i = 0; i < np; i++) { puffs.push({ l: 1, p: new THREE.Vector3(), v: new THREE.Vector3() }); pm.setColorAt(i, c.set('#fff')); } pm.frustumCulled = false; scene.add(pm);
   const rings = [0, 1, 2, 3, 4].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#eafcff', transparent: true, depthWrite: false })); m.visible = false; m.userData.l = 1; scene.add(m); return m; });
   // Windfaeden: geschwungene helle Linien, die mit der Boe durchs Bild ziehen
   const nw = 7, wg = new THREE.InstancedBufferGeometry(), wq = new THREE.PlaneGeometry(1, 1, 60, 1); wg.index = wq.index; wg.setAttribute('position', wq.attributes.position); wg.setAttribute('uv', wq.attributes.uv); wg.setAttribute('r', new THREE.InstancedBufferAttribute(new Float32Array(nw * 4).map(() => R()), 4)); wg.instanceCount = nw;
@@ -47,12 +46,10 @@ function kleinkram(scene, mobile, alt, K) {
     float loop = smoothstep(.45, .8, u), an = loop * 6.283; vec3 p = vec3(u * L - (1. - cos(an)) * .1 - sin(an) * .9 , sin(u * 7. + r.z * 6.) * .28 + (1. - cos(an)) * .55, sin(u * 4. + r.w * 9.) * .5);
     vec2 di = vec2(.85, .53); vec3 w = uBall + vec3(q.x * 24., 1.1 + r.z * 3.2, q.y * 24.) + vec3(di.x * (p.x - 6.) - di.y * p.z, p.y, di.y * (p.x - 6.) + di.x * p.z); float s = f * 1.9 - .25; a = smoothstep(s - .42, s - .1, u) * smoothstep(s + .04, s - .04, u) * smoothstep(0., .12, u) * smoothstep(1., .9, u);
     vec4 v = viewMatrix * vec4(w, 1.); v.y += position.y * .045 * a; gl_Position = projectionMatrix * v; }`, fragmentShader: 'uniform float uNight; varying float a; void main(){ gl_FragColor = vec4(vec3(1.), a * mix(.55, .22, uNight)); }' })); wind.frustumCulled = false; scene.add(wind); draussen.push(leaves, wind);
-  let next = 0, pi = 0, rn = 0, ri = 0;
+  let rn = 0, ri = 0;
   return (dt, t, ball) => {
     // Strahl ueber dem Falken und Spritzer dort, wo das Wasser aufschlaegt
     if (alt && Math.hypot(ball.x + 2.5, ball.z + 85) < 60) { for (let i = 0; i < nd; i++) { const q = (i * 0.618) % 1, l = (t * (1.1 + q * 0.7) + q * 7) % 1; o.rotation.set(0, 0, 0); if (i < 40) { const a = i * 2.4, d = 0.1 + l * 0.52; o.position.set(-2.5 + Math.cos(a) * d, 36.2 + l * 2.6 - l * l * 3.4, -85 + Math.sin(a) * d); o.scale.setScalar(0.8 - l * 0.25); } else { const k = Math.floor(t * (1.1 + q * 0.7) + q * 7), a = i * 2.4 + k * 1.7, oben = i % 4 === 0, d = (oben ? 0.9 : 1.48) + l * 0.3 * (q - 0.2); o.position.set(-2.5 + Math.cos(a) * d, (oben ? 34.24 : 32.76) + l * 1.5 - l * l * 1.6, -85 + Math.sin(a) * d); o.scale.setScalar(0.75 * (1 - l * 0.5)); } o.updateMatrix(); drops.setMatrixAt(i, o.matrix); } drops.instanceMatrix.needsUpdate = true; }
-    if (spur.ground && !spur.wet && spur.v > 2.6 && t > next) { next = t + 0.045; const p = puffs[pi]; p.l = 0; p.p.set(ball.x + (Math.random() - 0.5) * 0.14, ball.y - 0.1, ball.z + (Math.random() - 0.5) * 0.14); p.v.set((Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 0.6, (Math.random() - 0.5) * 0.7); p.s = 0.03 + Math.min(0.05, spur.v * 0.006); pm.setColorAt(pi, c.set(K.grassAt(ball.x, ball.z) > 0.15 ? '#8fbf4d' : K.staub || '#dcc39a')); pm.instanceColor.needsUpdate = true; pi = (pi + 1) % np; }
-    puffs.forEach((p, i) => { p.l += dt * 1.9; const s = p.l < 1 ? p.s * Math.sin(Math.min(1, p.l * 1.15 + 0.12) * 3.1) * 1.5 : 0; p.p.addScaledVector(p.v, dt); p.v.multiplyScalar(1 - dt * 2.5); o.position.copy(p.p); o.rotation.set(0, i, 0); o.scale.setScalar(Math.max(0, s)); o.updateMatrix(); pm.setMatrixAt(i, o.matrix); }); pm.instanceMatrix.needsUpdate = true;
     if (spur.wet && t > rn) { rn = t + 0.55; const r = rings[ri++ % 5]; r.userData.l = 0; r.position.set(ball.x, spur.y + 0.025, ball.z); r.visible = true; }
     for (const r of rings) { r.userData.l += dt * 0.6; const l = r.userData.l; if (l > 1) { r.visible = false; continue; } r.scale.setScalar(0.16 + l * 1.1); r.material.opacity = (1 - l) * 0.8; }
   };
@@ -85,28 +82,5 @@ rauchsaeulen(scene, rauch, mobile);
     // Strahlen kippen mit der Sonne und zeigen immer zur Kamera
     const hy = Math.atan2(cam.x - ball.x, cam.z - ball.z), lean = Math.atan2(sunDir.x * Math.cos(hy) - sunDir.z * Math.sin(hy), Math.max(0.35, sunDir.y));
     rp.forEach(([x, y, z, w], i) => { if (folgt) { x = um(x, ball.x, 180); z = um(z, ball.z, 180); y = K.art(x, z) === 1 && Math.hypot(x - ball.x, z - ball.z) > 14 && !K.belegt(x, z) ? K.height(x, z) - 1 : -9999; } o.position.set(x, y, z); o.rotation.set(0, hy, -lean, 'YXZ'); o.scale.set(w, 26, 1); o.updateMatrix(); rays.setMatrixAt(i, o.matrix); }); rays.instanceMatrix.needsUpdate = true; rays.material.uniforms.k.value = 0.2 * (1 - night) * (1 - smooth(0.55, 0.95, sunDir.y));
-  };
-}
-
-// ---------- Klang: alles wird live erzeugt ----------
-export function sound(welt) { // welt() liefert die gerade gespielte Karte
-  let zug = null, zugG = null; const A = new (window.AudioContext || window.webkitAudioContext)(), out = A.createGain(); out.gain.value = 0.7; out.connect(A.destination);
-  const buf = A.createBuffer(1, A.sampleRate * 3, A.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = l * 6; }
-  const loop = (type, f, q) => { const s = A.createBufferSource(); s.buffer = buf; s.loop = true; const b = A.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = A.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(Math.random() * 2); return g.gain; };
-  const wind = loop('lowpass', 420, 0.4), brook = loop('bandpass', 1300, 0.7), roll = loop('bandpass', 320, 1), fire = loop('highpass', 1800, 0.5);
-  const beep = (f0, f1, t, dur, v, type = 'sine') => { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); };
-  let next = 0, on = true;
-  return {
-    toggle() { on = !on; out.gain.setTargetAtTime(on ? 0.7 : 0, A.currentTime, 0.05); return on; },
-    bump(v) { const t = A.currentTime, k = Math.min(0.5, v * 0.05); beep(420, 130, t, 0.11, k, 'triangle'); beep(1500, 700, t, 0.03, k * 0.4, 'square'); },
-    spannen(k) { const t = A.currentTime; if (!zug) { zug = A.createOscillator(); zugG = A.createGain(); zug.type = 'triangle'; zugG.gain.value = 0; zug.connect(zugG).connect(out); zug.start(); } zug.frequency.setTargetAtTime(130 + k * 330 + (k > 0.9 ? Math.sin(t * 70) * 14 : 0), t, 0.02); zugG.gain.setTargetAtTime(k ? 0.03 + k * 0.07 : 0, t, k ? 0.04 : 0.015); },
-    schlag(k) { const t = A.currentTime; beep(900, 260, t, 0.07, 0.16 + k * 0.25, 'triangle'); beep(2600, 900, t, 0.025, 0.08 + k * 0.1, 'square'); },
-    loch() { const t = A.currentTime; beep(300, 180, t, 0.12, 0.2, 'triangle'); [523, 659, 784, 1047].forEach((f, i) => beep(f, f * 0.995, t + 0.25 + i * 0.13, 0.4, 0.12, 'triangle')); },
-    splash() { const t = A.currentTime; for (let i = 0; i < 6; i++) beep(300 + Math.random() * 500, 900 + Math.random() * 500, t + i * 0.04, 0.09, 0.07); },
-    update(ball, speed, ground, night, t) { const { K, feuer, folgt, natur = true, tropfen } = welt();
-      const T = A.currentTime, set = (p, v) => p.setTargetAtTime(v, T, 0.15); set(wind, 0.07 + 0.035 * Math.sin(t * 0.4) + Math.min(0.12, Math.max(0, ball.y - (folgt ? 280 : 25)) * 0.002)); set(brook, Math.max(0.22 * (1 - smooth(3, 28, K.streamDist(ball.x, ball.z))), 0.2 * (1 - smooth(2, 13, folgt || !natur ? 99 : Math.hypot(ball.x + 2.5, ball.y - 32, ball.z + 85))))); set(roll, ground ? Math.min(0.3, speed * 0.028) : 0);
-      set(fire, 0.12 * (1 - smooth(2, 9, feuer.reduce((m, f) => Math.min(m, Math.hypot(f[0] - ball.x, f[1] - ball.y, f[2] - ball.z)), 99))));
-      if (T > next && !natur) { next = T + 1 + Math.random() * 3.5; if (tropfen) { const f = 900 + Math.random() * 700; beep(f, f * 1.9, T, 0.07, 0.05); beep(f * 0.98, f * 1.8, T + 0.21, 0.09, 0.018); beep(f * 0.96, f * 1.7, T + 0.43, 0.1, 0.007); } } if (T > next) { if (night > 0.5) { for (let i = 0; i < 4; i++) beep(4300, 4200, T + i * 0.055, 0.04, 0.014); next = T + 0.5 + Math.random(); if (Math.random() < 0.07) { beep(420, 360, T, 0.35, 0.05); beep(400, 330, T + 0.5, 0.6, 0.05); } } else { const f = 2100 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i++) beep(f * (1 + 0.25 * Math.random()), f * (0.8 + 0.5 * Math.random()), T + i * 0.13, 0.1, 0.02); next = T + 0.8 + Math.random() * 3.2; } }
-    },
   };
 }

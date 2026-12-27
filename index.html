@@ -12,11 +12,15 @@
 <canvas id="bild" aria-label="3D-Ansicht der Spielwelt"></canvas>
 <div id="ortsname" aria-live="polite"></div>
 <nav id="leiste" hidden>
+  <button id="b-menue" aria-expanded="false" aria-label="Menü"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
+  <button id="g-zurueck" hidden>Schlag zurücksetzen</button>
   <button id="b-golf" aria-expanded="false" aria-controls="bahnen">Golfbahnen</button>
   <button id="b-ball2">Ball</button>
   <button id="b-orte" aria-expanded="false" aria-controls="orte">Orte</button>
   <button id="b-zeit">Tageszeit: <span id="zeit">Morgen</span></button>
   <button id="b-ton" aria-pressed="true">Ton an</button>
+  <button id="b-musik" aria-pressed="true">Musik an</button>
+  <button id="g-raus" hidden>Frei rollen</button>
 </nav>
 <div id="orte" hidden></div>
 <div id="bahnen" hidden></div>
@@ -25,7 +29,6 @@
   <ul id="g-liste" aria-label="Mitspieler" hidden></ul>
   <p id="g-tipp"></p>
   <div id="g-balken" aria-hidden="true"><i></i><b></b></div>
-  <div id="g-knoepfe"><button id="g-zurueck">Zurücksetzen</button><button id="b-schlag" disabled><span>Schlag halten</span></button><button id="g-raus">Frei rollen</button></div>
 </section>
 <section id="g-ende" role="dialog" aria-labelledby="g-titel" hidden>
   <h2 id="g-titel"></h2><p id="g-text"></p><ol id="g-rang"></ol>
