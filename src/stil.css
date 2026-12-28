@@ -11,6 +11,10 @@ button:hover{background:#24502f}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #film{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%;background:#173420;pointer-events:none}
 #film[hidden]{display:none}
+#film.still{animation:schwenk 24s ease-in-out infinite alternate}
+@keyframes schwenk{from{transform:scale(1.03)}to{transform:scale(1.12) translateX(-2.5%)}}
+@media(prefers-reduced-motion:reduce){#film.still{animation:none}}
+#takt{color:#f7ebcbb0;font-size:15px;text-align:center;padding:2px 6px}
 #start{position:fixed;inset:0 auto 0 0;width:min(480px,100%);display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:10px;padding:24px max(24px,3vw) max(24px,env(safe-area-inset-bottom));overflow:auto;background:linear-gradient(90deg,#0d2014e6,#0d2014b8 62%,#0d201400)}
 #start>button{--bild:none;position:relative;display:flex;align-items:center;gap:14px;min-height:60px;text-align:left;padding:0 46px;font-size:23px;border-radius:0;color:#f8e7bf;text-shadow:0 -1px 0 #120803,0 2px 0 #7a5434aa,0 3px 7px #0009;background:url(../bilder/brett1.webp) center/100% 100% no-repeat;filter:drop-shadow(0 6px 6px #06100a99);transition:transform .16s cubic-bezier(.3,1.7,.5,1),filter .16s}
 #start>button::before{content:"";width:25px;height:25px;flex:none;background:#efc56a;-webkit-mask:var(--bild) center/contain no-repeat;mask:var(--bild) center/contain no-repeat}
@@ -43,7 +47,7 @@ h1{font:600 clamp(46px,5.2vw,64px)/1 "Grenze Gotisch",Georgia,serif;margin-block
 p{margin-block:0 16px;text-wrap:pretty}
 #hilfe{margin-top:6px;margin-bottom:0;font-size:17px;opacity:.88}
 #leiste{position:fixed;top:14px;left:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-height:calc(100% - 28px);overflow:auto}
-#leiste:not(.auf)>button:not(#b-menue){display:none}
+#leiste:not(.auf)>:not(#b-menue){display:none}
 #leiste>button:not(#b-menue){min-width:200px;text-align:left}
 #b-menue{display:grid;place-items:center;width:46px;height:46px;padding:0}
 #orte,#bahnen{position:fixed;top:68px;left:14px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border-radius:14px;background:#102817ee}

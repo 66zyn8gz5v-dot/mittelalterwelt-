@@ -42,8 +42,12 @@ export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = ''
         }`);
   };
   mat.customProgramCacheKey = () => vertPars + vert + see + frag + nass;
+  if (see) DOPPEL.set(mat, () => { const war = unterWasser.an; unterWasser.an = nass; const z = patch(mat.clone(), { vertPars, vert, see: false, fragPars, frag }); unterWasser.an = war; if (mat.emissive) z.emissive = mat.emissive; z.color = mat.color; return z; });
   return mat;
 }
+// Zwilling ohne Durchsicht-Pruefung: damit kann die Grafikeinheit Verdecktes frueh weglassen
+const DOPPEL = new WeakMap(), ZWILLING = new WeakMap();
+export function ohneSicht(mat) { if (mat.alphaTest || mat.transparent) return null; if (!ZWILLING.has(mat)) ZWILLING.set(mat, DOPPEL.get(mat)?.() || null); return ZWILLING.get(mat); }
 export const toon = (o = {}, p = o.map ? undefined : DEKO) => patch(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o }), p);
 
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3();

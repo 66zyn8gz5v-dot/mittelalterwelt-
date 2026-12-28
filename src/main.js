@@ -1,4 +1,5 @@
 // Spielschleife: Ball, Kamera, Licht und Bedienung
+import { kacheln } from './kacheln.js';
 import * as THREE from 'three';
 import { lerp, smooth, clamp } from './karte.js';
 import { U } from './bau.js';
@@ -17,7 +18,9 @@ $('hilfe').textContent = touch ? 'Golf: Finger irgendwo auflegen, nach hinten zi
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1600);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-let ratio = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
+// Grafikstufen: 0 ist die schoenste. Tablets fangen in der Mitte an; die passende Stufe wird gemerkt
+const STUFEN = mobile ? [[1.5, 1], [1.2, 0.9], [1, 0.75], [0.85, 0.6], [0.7, 0.45]] : [[2, 1], [1.5, 1], [1.2, 0.86], [1, 0.7], [0.85, 0.5]]; let gst = mobile ? 1 : 0; try { const a = localStorage.getItem('mittelalterwelt-stufe'); if (a !== null && STUFEN[+a]) gst = +a; } catch { /* dann ohne Merken */ }
+let ratio = Math.min(devicePixelRatio, STUFEN[gst][0]);
 function size() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 70 : 58; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
@@ -47,7 +50,7 @@ function kontakt() { const { p } = ball, g = K.groundAt(p.x, p.z, p.y - RAD), e 
 function makeBall() {
   // weicher Kontaktschatten, damit der Ball sichtbar aufliegt
   schatten = new THREE.Mesh(new THREE.CircleGeometry(RAD * 1.5, 28).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { k: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float k; varying vec2 u; void main(){ gl_FragColor = vec4(.05, .06, .03, smoothstep(1., .15, length(u)) * .55 * k); }' }));
-  fig = figur(RAD, wahl); ballMesh = fig.g;
+  fig = figur(RAD, wahl); ballMesh = fig.g; if (mobile) ballMesh.traverse(m => { m.castShadow = false; });
 }
 const keys = {}, stick = { x: 0, y: 0 }; let yaw = 0, pitch = 0.3, dist = 2.3, shown = 2.3, mode = 'titel', audio = null, jump = false, idle = 0;
 const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), q1 = new THREE.Quaternion(), nrm = new THREE.Vector3();
@@ -150,8 +153,12 @@ const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Piraten
 const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
 // Startmenue: ein fertiger kleiner Film der Bahn ist sofort da, die 3D-Welt laedt dahinter
 const FILM = !/[?&]film=0/.test(location.search), film = $('film'); let filmNr = 0;
-async function filmAb(name) { const nr = ++filmNr; film.hidden = !FILM || name === 'alpen'; if (film.hidden) return; film.poster = `filme/${name}.webp`; film.removeAttribute('src'); film.load(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  try { const a = await fetch(`filme/${name}.mp4`); if (!a.ok) return; const b = new Blob([await a.arrayBuffer()], { type: 'video/mp4' }); if (nr !== filmNr) return; const u = URL.createObjectURL(b); film.onloadeddata = () => URL.revokeObjectURL(u); film.src = u; await film.play(); } catch { /* dann bleibt das Standbild */ } }
+let filmUrl = null; film.muted = true; film.defaultMuted = true;
+async function filmAb(name) { const nr = ++filmNr; film.hidden = !FILM || name === 'alpen'; if (film.hidden) return; film.classList.add('still'); film.poster = `filme/${name}.webp`; film.removeAttribute('src'); film.load(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let u = `filme/${name}.mp4`; try { const a = await fetch(u); if (a.ok) u = URL.createObjectURL(new Blob([await a.arrayBuffer()], { type: 'video/mp4' })); } catch { /* dann direkt */ } if (nr !== filmNr) return; if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = u.startsWith('blob:') ? u : null; film.src = u; filmLos(); }
+// Im Stromsparmodus startet ein Film erst nach einer Beruehrung; bis dahin schwenkt das Standbild langsam
+const filmLos = () => { if (!film.hidden && film.paused && film.getAttribute('src')) film.play().catch(() => {}); };
+film.addEventListener('playing', () => film.classList.remove('still')); film.addEventListener('canplay', filmLos); for (const e of ['pointerdown', 'touchend', 'click']) addEventListener(e, filmLos, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) filmLos(); });
 const filmAus = () => requestAnimationFrame(() => requestAnimationFrame(() => { filmNr++; film.hidden = true; film.pause(); film.removeAttribute('src'); film.load(); }));
 // Eine Welt nach der anderen laden; wer wartet, bekommt den Fortschritt gesagt
 let lauf = null, melde = null, spaeter = 0;
@@ -164,12 +171,12 @@ $('b-los').onclick = () => los(START, true); $('b-frei').onclick = () => los(STA
 
 // ---- Karten laden und wechseln ----
 const pauseMit = sag => t => { sag?.(t); return new Promise(r => setTimeout(r, 20)); };
-let q = 1, laedt = false, bilder = 0;
+let q = STUFEN[gst][1], laedt = false, bilder = 0;
 async function wechseln(name, sag) {
   if (W?.name === name) return; if (G.an) golfEnde(); const alt = [W, K, scene]; laedt = true;
   try {
-    if (!welten[name]) { const sc = new THREE.Scene(), pause = pauseMit(sag); sc.fog = name === 'alpen' ? new THREE.FogExp2('#fff', 0.0001) : new THREE.Fog('#fff', 40, 900); await pause('Karte lädt …'); const w = await (await KARTEN[name]()).bauen(sc, mobile, renderer, pause); welten[name] = { ...w, zeiten: w.zeiten && mitFarben(w.zeiten), scene: sc, name }; }
-    W = welten[name]; K = W.K; scene = W.scene; W.aktiv(); scene.add(sun, sun.target, hemi, schatten, ballMesh); camera.near = K.SICHT > 1 ? 0.16 : 0.08; camera.far = K.SICHT > 1 ? 30000 : 1600; camera.updateProjectionMatrix(); W.setGrass(q); licht(1); orteListe(); $('b-zeit').hidden = !!W.immer; $('b-golf').hidden = !W.bahnen; bahnenAuf(false); if (mode === 'spiel') renderer.compile(scene, camera);
+    if (!welten[name]) { const sc = new THREE.Scene(), pause = pauseMit(sag); sc.fog = name === 'alpen' ? new THREE.FogExp2('#fff', 0.0001) : new THREE.Fog('#fff', 40, 900); await pause('Karte lädt …'); const w = await (await KARTEN[name]()).bauen(sc, mobile, renderer, pause), kach = name === 'alpen' || /[?&]kacheln=0/.test(location.search) ? null : await kacheln(sc, () => pause('Gleich geht es los …')); welten[name] = { kach, ...w, zeiten: w.zeiten && mitFarben(w.zeiten), scene: sc, name }; }
+    W = welten[name]; K = W.K; scene = W.scene; W.aktiv(); scene.add(sun, sun.target, hemi, schatten, ballMesh); camera.near = K.SICHT > 1 ? 0.16 : 0.08; camera.far = K.SICHT > 1 ? 30000 : 1600; camera.updateProjectionMatrix(); W.setGrass(q); licht(1); orteListe(); $('b-zeit').hidden = !!W.immer; $('b-golf').hidden = !W.bahnen; bahnenAuf(false); if (mode === 'spiel') renderer.compile(scene, camera); W.kach?.vorbereiten(renderer, camera).catch(e => console.error(e));
   } catch (e) { [W, K, scene] = alt; W?.aktiv(); laedt = false; throw e; }
   laedt = false;
 }
@@ -178,7 +185,14 @@ async function wechseln(name, sag) {
 (async () => {
   filmAb(START); try { await Promise.race([Promise.all([document.fonts.load('600 40px "Grenze Gotisch"'), document.fonts.load('600 18px Grenze')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* Ersatzschrift reicht */ }
   makeBall(); $('quellen').hidden = START !== 'alpen'; for (const k of KNOEPFE) $(k).disabled = false; $('b-los').textContent = 'Golf spielen';
-  let last = performance.now(), t = 0, acc = 0, slow = 0.016, n = 0, prf = 4, stufe = null, umsonst = 0, fertig = false; const ratio0 = ratio;
+  let last = performance.now(), t = 0, acc = 0, n = 0; const takte = []; let vor = null, ruhe = 1, halt = false;
+  // Gemessen wird der mittlere Takt ueber 80 Bilder. Zu langsam: eine Stufe schlichter. Bringt das nichts (Stromsparmodus zeigt nur 30 Bilder), geht es zurueck und bleibt so
+  const stelle = s => { gst = s; ratio = Math.min(devicePixelRatio, STUFEN[s][0]); q = STUFEN[s][1]; W.setGrass(q); size(); ruhe = 1; };
+  function messen() { const m = [...takte].sort((a, b) => a - b)[takte.length >> 1]; takte.length = 0; $('takt').textContent = `${Math.round(1 / m)} Bilder je Sekunde, Grafikstufe ${STUFEN.length - gst} von ${STUFEN.length}`; if (ruhe-- > 0 || halt) return;
+    if (m <= 0.0195) { if (vor) try { localStorage.setItem('mittelalterwelt-stufe', gst); } catch { /* dann ohne Merken */ } vor = null; return; }
+    // Der Bildschirm zeigt nur ganze Takte, deshalb darf eine Stufe auch einmal scheinbar nichts bringen
+    vor ||= { m, s: gst, umsonst: -1 }; if (m > vor.m * 0.93) vor.umsonst++; else { vor.umsonst = 0; vor.m = m; }
+    if (vor.umsonst >= 3 || gst === STUFEN.length - 1) { halt = true; if (vor.umsonst >= 2 && Math.abs(m - 1 / 30) < 0.0015) stelle(vor.s); return; } stelle(gst + 1); }
   const STEP = 1 / 240;
   function loop(now) {
     requestAnimationFrame(loop); if (laedt || !W || (mode === 'titel' && !film.hidden)) { last = now; return; }
@@ -189,12 +203,11 @@ async function wechseln(name, sag) {
     const f = mode === 'spiel' ? ball.p : blick; U.uBall.value.copy(ball.p); U.uCenter.value.set(f.x - Math.sin(yaw) * 5, f.z - Math.cos(yaw) * 5); const weit = K.SICHT > 1 && mode !== 'spiel';
     const R = mode === 'spiel' ? clamp(22 + dist * 2.2, 22, 55) : weit ? 190 : 75, sc = sun.shadow.camera; if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = weit ? 900 : 260; sc.updateProjectionMatrix(); }
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
-    W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b);
-    if (mobile || q < 0.8) { renderer.shadowMap.autoUpdate = false; if (bilder++ % (q < 0.8 ? 3 : 2) === 0) renderer.shadowMap.needsUpdate = true; } // Schatten kosten so viel wie das halbe Bild, am Tablet reicht jedes zweite oder dritte
+    W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b); W.kach?.bild(camera.position, mode === 'spiel' ? ball.p : null, q);
+    { const alle = mobile || gst > 2 ? 3 : 1; renderer.shadowMap.autoUpdate = alle === 1; if (alle > 1 && bilder++ % alle === 0) renderer.shadowMap.needsUpdate = true; } // die Welt steht fast still, der Ball hat unten seinen eigenen weichen Schatten
     audio?.update(); renderer.render(scene, camera);
-    // zu langsame Geraete bekommen weniger Gras und eine groebere Aufloesung. Bringt das nichts (etwa weil das Geraet im Stromsparmodus nur 30 Bilder zeigt), geht es zurueck
-    if (raw < 0.25) slow = slow * 0.97 + raw * 0.03; if (t > prf && q > 0.45 && !fertig) { prf = t + 1; if (stufe && slow > stufe.slow * 0.94) { if (++umsonst > 1) { fertig = true; q = 1; ratio = ratio0; W.setGrass(q); size(); } } else if (stufe) umsonst = 0; if (!fertig && slow > (mobile ? 0.0205 : 0.027)) { stufe = { slow }; q -= 0.14; W.setGrass(q); ratio = Math.max(0.85, ratio * 0.86); size(); prf = t + 3; } else stufe = null; }
+    if (raw < 0.25 && mode === 'spiel') takte.push(raw); if (takte.length >= 80) messen();
   }
-  requestAnimationFrame(loop); vorladen(400); while (!W) await new Promise(r => setTimeout(r, 200));
+  requestAnimationFrame(loop); new Promise(r => { film.addEventListener('playing', r, { once: true }); setTimeout(r, film.hidden ? 0 : 2500); }).then(() => vorladen(400)); while (!W) await new Promise(r => setTimeout(r, 200));
   window.welt = { G, golfStart, THREE, RAD, ball, reise, renderer, camera, wechseln, get scene() { return scene; }, get K() { return K; }, get W() { return W; }, titel: a => { mode = a ? 'titel' : 'spiel'; }, set: o => { if (o.yaw !== undefined) yaw = o.yaw; if (o.pitch !== undefined) pitch = o.pitch; if (o.dist) dist = shown = o.dist; if (o.zeit !== undefined) { zeit = o.zeit; $('zeit').textContent = ZEITEN[zeit].n; licht(1); } if (o.keys) Object.assign(keys, o.keys); snap = true; }, step };
 })().catch(e => { console.error(e); $('b-los').textContent = 'Die Welt konnte nicht geladen werden'; });

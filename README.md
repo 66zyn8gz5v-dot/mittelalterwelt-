@@ -35,6 +35,7 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/bauten.js` | Burg, Mühle, Baumwipfelpfad |
 | `src/leben.js` | Feuer, Rauch, Blätter |
 | `src/klang.js` | Abschlag, Bande, Loch, Abspielen der Musik; enthält auch die Noten, aus denen die Dateien entstanden sind |
+| `src/kacheln.js` | Leistung: zerlegt große Netze in Kacheln, zeichnet nur Sichtbares, vereinfacht Fernes |
 | `musik/`, `filme/` | fertige Musik je Welt; Standbild und kurzer Film je Welt für das Startmenü, damit es sofort da ist |
 | `src/main.js` | Ballphysik, Kamera, Bedienung |
 
