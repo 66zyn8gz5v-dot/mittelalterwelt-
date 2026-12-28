@@ -34,7 +34,8 @@ Eine mittelalterliche Waldwelt im Zeichentrickstil, gesehen aus der Höhe eines 
 | `src/natur.js` | Gelände, Bäume, Gras, Wasser, Himmel |
 | `src/bauten.js` | Burg, Mühle, Baumwipfelpfad |
 | `src/leben.js` | Feuer, Rauch, Blätter |
-| `src/klang.js` | Abschlag, Bande, Loch, Umgebungsgeräusche, Hintergrundmusik (alles berechnet) |
+| `src/klang.js` | Abschlag, Bande, Loch, Abspielen der Musik; enthält auch die Noten, aus denen die Dateien entstanden sind |
+| `musik/`, `filme/` | fertige Musik je Welt; Standbild und kurzer Film je Welt für das Startmenü, damit es sofort da ist |
 | `src/main.js` | Ballphysik, Kamera, Bedienung |
 
 Der Plan steht in [KONZEPT.md](KONZEPT.md).

@@ -1,4 +1,4 @@
-// Klang: Abschlag, Bande, Loch, Umgebung und Hintergrundmusik. Alles wird im Browser berechnet, keine Tondateien
+// Klang: Abschlag, Bande, Loch und Hintergrundmusik. Alles wird im Browser berechnet, keine Tondateien
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const puffer = (A, sek, f) => { const n = Math.floor(A.sampleRate * sek), b = A.createBuffer(1, n, A.sampleRate), d = b.getChannelData(0); f(d, n, A.sampleRate); return b; };
 // Angeschlagener Koerper: jede Eigenschwingung [Hz, Lautstaerke, Abklingzeit s] klingt fuer sich aus, dazu ein kurzes Aufprallgeraeusch [Lautstaerke, Abklingzeit, Helligkeit 0..1]
@@ -41,7 +41,7 @@ export function musik(A, ziel, welche) {
     const M = W.m[takt]; let t = wann; for (let i = 0; i < M.length; i += 2) { const d = M[i + 1] * E; if (laute) zupfe(stimm(M[i]), t + Math.abs(m()), 0.34 * laute * sl * (0.9 + Math.random() * 0.2), mitte); if (fl) floete(stimm(M[i]), t, d, 0.085 * fl * sf); t += d; }
     if (tr && st && !schluss) for (const [k, v, h] of [[0, 0.3, 1], [3, 0.17, 1.12], ...(takt % 2 ? [[5, 0.1, 1.25]] : []), ...(st > 1.3 ? [[2, 0.07, 1.3]] : [])]) spiele(fell, wann + k * E, v * st, h, mitte);
     wann += 6 * E; if (++takt > 7) { takt = 0; if (++teil >= ABLAUF.length) { teil = 0; wann += 7; } } };
-  return { bis(T) { if (wann < A.currentTime) wann = A.currentTime + 0.15; while (wann < T) einTakt(); }, neu() { teil = takt = 0; wann = 0; } };
+  return { bis(T) { if (!wann) wann = 0.1; while (wann < T) einTakt(); }, neu() { teil = takt = 0; wann = 0; } };
 }
 export function effekte(A, ziel) {
   // Schlaegerkopf trifft Ball: heller, sehr kurzer Klack. Der kraeftige Schlag knallt haerter
@@ -51,25 +51,25 @@ export function effekte(A, ziel) {
   const saiten = [74, 77, 81, 86].map(m => saite(A, m, 1.8, 0.6)); let zuletzt = 0;
   return {
     schlag(k) { const h = smooth(0.15, 0.6, k), t = A.currentTime; if (h < 1) spiel(putt, (0.3 + k * 0.6) * (1 - h), 0.95 + k * 0.15, t); if (h > 0) spiel(abschlag, (0.35 + k * 0.55) * h, 0.92 + k * 0.12, t); },
-    bump(v) { const t = A.currentTime; if (t - zuletzt < 0.05) return; zuletzt = t; spiel(holz, Math.min(0.5, 0.03 + v * 0.045), 0.9 + Math.min(0.25, v * 0.02)); },
-    boden(v) { spiel(rasen, Math.min(0.4, v * 0.04)); },
+    bump(v) { const t = A.currentTime; if (t - zuletzt < 0.14) return; zuletzt = t; spiel(holz, Math.min(0.5, 0.03 + v * 0.045), 0.9 + Math.min(0.25, v * 0.02)); },
+    boden(v) { const t = A.currentTime; if (t - zuletzt < 0.14) return; zuletzt = t; spiel(rasen, Math.min(0.4, v * 0.04)); },
     trommel() { spiel(trommel, 0.55); },
     loch() { const t = A.currentTime; [[0, 0.5], [0.11, 0.34], [0.19, 0.22], [0.245, 0.13], [0.28, 0.07]].forEach(([d, v], i) => spiel(becher, v, 1 + (i % 2) * 0.09, t + d)); saiten.forEach((b, i) => spiel(b, 0.2, 1, t + 0.55 + i * 0.11).playbackRate.value = 1); },
     splash() { spiel(platsch, 0.6); },
   };
 }
+// Ein ganzer Durchgang als fertige Aufnahme. So entstehen die Dateien in musik/; im Spiel wird nur gerechnet, wenn eine fehlt
+export const musikFertig = async name => { const sek = ABLAUF.length * 8 * 6 * (STIMMUNG[name] || STIMMUNG.wald).E + 6, C = window.OfflineAudioContext || window.webkitOfflineAudioContext; let A; try { A = new C(2, Math.floor(sek * 32000), 32000); } catch { A = new C(2, Math.floor(sek * 44100), 44100); } musik(A, A.destination, () => name).bis(sek - 6.5); return A.startRendering(); };
 export function sound(welt) { // welt() liefert die gerade gespielte Karte
-  const A = new (window.AudioContext || window.webkitAudioContext)(), out = A.createGain(), grenze = A.createDynamicsCompressor(), eff = A.createGain(), mus = A.createGain(); out.gain.value = 0.8; grenze.threshold.value = -9; grenze.ratio.value = 8; grenze.attack.value = 0.002; out.connect(grenze).connect(A.destination); eff.connect(out); mus.gain.value = 0; mus.connect(out);
-  const E = effekte(A, eff), M = musik(A, mus, () => welt().name), KEY = 'mittelalterwelt-musik'; let an = true, laut = true; try { an = localStorage.getItem(KEY) !== 'aus'; } catch { /* ohne Speicher geht es auch */ }
-  const pfiff = (f0, f1, t, dur, v) => { const o = A.createOscillator(), g = A.createGain(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(eff); o.start(t); o.stop(t + dur + 0.02); };
+  const A = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' }), out = A.createGain(), grenze = A.createDynamicsCompressor(), eff = A.createGain(), mus = A.createGain(); out.gain.value = 0.8; grenze.threshold.value = -9; grenze.ratio.value = 8; grenze.attack.value = 0.002; out.connect(grenze).connect(A.destination); eff.connect(out); mus.gain.value = 0; mus.connect(out);
+  const E = effekte(A, eff), KEY = 'mittelalterwelt-musik'; let an = true, laut = true; try { an = localStorage.getItem(KEY) !== 'aus'; } catch { /* ohne Speicher geht es auch */ }
   const sicht = () => { if (document.hidden) A.suspend(); else A.resume(); }; document.addEventListener('visibilitychange', sicht); for (const e of ['pointerup', 'keydown']) addEventListener(e, () => { if (A.state !== 'running' && !document.hidden) A.resume(); });
-  const musikLaut = () => mus.gain.setTargetAtTime(an ? 1.1 : 0, A.currentTime, an ? 0.8 : 0.15); musikLaut(); setInterval(() => { if (A.state === 'running' && an && laut) M.bis(A.currentTime + 1.2); }, 250);
-  let next = 0;
+  const musikLaut = () => mus.gain.setTargetAtTime(an ? 1.1 : 0, A.currentTime, an ? 0.8 : 0.15); musikLaut();
+  let quelle = null, fuer = ''; const spielMusik = async name => { if (name === fuer || !an) return; fuer = name; if (quelle) { const alt = quelle; quelle = null; alt.g.gain.setTargetAtTime(0, A.currentTime, 0.4); alt.s.stop(A.currentTime + 2.5); } try { const f = await fetch(`musik/${name}.mp3`).catch(() => null), b = f?.ok ? await A.decodeAudioData(await f.arrayBuffer()) : await musikFertig(name); if (fuer !== name) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; s.loop = true; s.connect(g).connect(mus); s.start(); quelle = { s, g }; } catch (e) { console.warn('Musik', e); } };
   return { ...E, A,
     toggle() { laut = !laut; out.gain.setTargetAtTime(laut ? 0.8 : 0, A.currentTime, 0.05); return laut; },
     get musik() { return an; }, musikUm() { an = !an; try { localStorage.setItem(KEY, an ? 'an' : 'aus'); } catch { /* egal */ } musikLaut(); return an; },
-    // Dauergeraeusche (Wind, Bach, Rollen) gibt es bewusst keine, nur ab und zu Voegel, Grillen oder Tropfen
-    update(night) { const { natur = true, tropfen } = welt().daten, T = A.currentTime;
-      if (T <= next) return; if (!natur) { next = T + 2 + Math.random() * 5; if (tropfen) { const f = 900 + Math.random() * 700; for (const [d, v] of [[0, 0.035], [0.21, 0.013], [0.43, 0.005]]) pfiff(f, f * 1.8, T + d, 0.08, v); } } else if (night > 0.5) { next = T + 1 + Math.random() * 1.5; for (let i = 0; i < 4; i++) pfiff(4300, 4200, T + i * 0.055, 0.04, 0.008); } else { next = T + 2.5 + Math.random() * 6; const f = 2300 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4), v = 0.006 + Math.random() * 0.01; for (let i = 0; i < n; i++) pfiff(f * (1 + 0.2 * Math.random()), f * (0.85 + 0.35 * Math.random()), T + i * 0.14, 0.09, v); } },
+    // Umgebungsgeraeusche gibt es bewusst keine, nur Schlaege und Musik
+    update() { spielMusik(welt().name); },
   };
 }
