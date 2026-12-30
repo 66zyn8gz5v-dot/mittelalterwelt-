@@ -13,7 +13,7 @@ function hohlstamm(L, ra, ri, saat = 1) {
   const flach = (A, B2, C2, D2) => { for (const w of [A, C2, B2, A, D2, C2]) V(...w); };
   for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = (i + 1) / n * 2 * PI, R1 = '#5a3f2c', c = new THREE.Color(R1), d = new THREE.Color('#2c1d13'), fa = [c.r, c.g, c.b], fi = [d.r, d.g, d.b], ring = [1, 1, 1];
     for (let j = 0; j < m; j++) { const x = (j / m - 0.5) * L, y = ((j + 1) / m - 0.5) * L; flach([q(a, x), a, x, 0, 1, x + 9, a * ra, fa], [q(b, x), b, x, 0, 1, x + 9, b * ra, fa], [q(b, y), b, y, 0, 1, y + 9, b * ra, fa], [q(a, y), a, y, 0, 1, y + 9, a * ra, fa]); flach([qi(a, x), a, x, 0, -1, x + 9, a * ri, fi], [qi(a, y), a, y, 0, -1, y + 9, a * ri, fi], [qi(b, y), b, y, 0, -1, y + 9, b * ri, fi], [qi(b, x), b, x, 0, -1, x + 9, b * ri, fi]); }
-    for (const s of [-1, 1]) { const x = s * L / 2, e = (r, w) => [r, w, x, s, 0, 20 + Math.cos(w) * r * 0.45, -20 + Math.sin(w) * r * 0.45, ring], l = [e(qi(a, x), a), e(q(a, x), a), e(q(b, x), b), e(qi(b, x), b)]; flach(...(s > 0 ? l.reverse() : l)); } }
+    for (const s of [-1, 1]) { const x = s * L / 2, e = (r, w) => [r, w, x, s, 0, 20 + Math.cos(w) * r * 0.45, -20 + Math.sin(w) * r * 0.45, ring], l = [e(qi(a, x), a), e(q(a, x), a), e(q(b, x), b), e(qi(b, x), b)]; flach(...(s < 0 ? l.reverse() : l)); } }
   const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.userData.ton = true; return g;
 }
 // Natur rund um eine Bahn: Felsen, Blumen, Pilze, Buesche, Stubben; alles neben der Spielflaeche

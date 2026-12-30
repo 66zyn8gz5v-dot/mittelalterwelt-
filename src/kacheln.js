@@ -48,7 +48,8 @@ export async function kacheln(scene, pause, mobile) { const beginn = performance
       const S = H.map(h => netz(g, l, h)), k = new THREE.Mesh(S[0], mat); S[0].computeBoundingSphere(); S[0].computeBoundingBox(); S[0].boundingSphere.radius += 0.7; for (const s of S) s.boundingSphere = S[0].boundingSphere; m.add(fertig(m, k, { geo: S }));
       if (performance.now() - uhr > 60) { await pause(); uhr = performance.now(); }
     }
-    m.geometry = new THREE.BufferGeometry(); m.geometry.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); m.geometry.boundingSphere = new THREE.Sphere(); m.castShadow = false; g.dispose();
+    m.geometry = new THREE.BufferGeometry(); for (const [n, t] of Object.entries(g.attributes)) m.geometry.setAttribute(n, new THREE.BufferAttribute(new t.array.constructor(0), t.itemSize, t.normalized)); // gleiche Merkmale, sonst wird das Material ein zweites Mal uebersetzt
+     m.geometry.boundingSphere = new THREE.Sphere(); m.castShadow = false; g.dispose();
   }
   const quer = new THREE.Vector3(), ziel = new THREE.Vector3(), strahl = new THREE.Ray(), lokal = new THREE.Ray(), inv = new THREE.Matrix4(), P = new THREE.Vector3(); let bereit = false, nr = 0;
   // Verdeckt diese Kachel den Ball? Strahl gegen alle Dreiecke, ohne Speicher anzulegen
