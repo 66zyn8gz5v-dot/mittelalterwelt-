@@ -166,7 +166,7 @@ function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l
   const knopf = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('orte').append(b); return b; };
   for (const o of ziele) knopf(o.name, () => { reise(o); orteAuf(false); canvas.focus(); }); }
 let letzter = '', aus; function zeige(t) { $('ortsname').textContent = t; $('ortsname').classList.add('da'); clearTimeout(aus); aus = setTimeout(() => $('ortsname').classList.remove('da'), 2400); }
-async function los(name, spielen) { const zu = a => { for (const k of KNOEPFE) $(k).disabled = a; }; zu(true); clearTimeout(spaeter); try { audio ||= sound(() => W); } catch { audio = null; } malMusik(); // Ton gleich beim Antippen anlegen, spaeter erlaubt es der Browser nicht mehr
+async function los(name, spielen) { const zu = a => { for (const k of KNOEPFE) $(k).disabled = a; }; zu(true); if (film.paused) { filmNr++; filmHalt?.abort(); } /* langsames Netz: das Spiel geht vor */ clearTimeout(spaeter); try { audio ||= sound(() => W); } catch { audio = null; } malMusik(); // Ton gleich beim Antippen anlegen, spaeter erlaubt es der Browser nicht mehr
   $('b-los').textContent = 'Gleich geht es los …'; await new Promise(r => setTimeout(r, 30)); try { await holen(name, t => { $('b-los').textContent = t; }); } catch (e) { console.error(e); zu(false); $('b-los').textContent = 'Noch einmal versuchen'; return; }
   mode = 'spiel'; $('start').hidden = true; $('leiste').hidden = false; $('b-sprung').hidden = !touch; reise(K.ORTE.start); canvas.tabIndex = -1; canvas.focus(); if (spielen) golfStart(W.bahnen[0]); filmAus(); }
 // Umgebung waehlen: im Startmenue laeuft die gewaehlte Welt gleich im Hintergrund, im Spiel geht es auf Bahn 1 weiter
@@ -174,9 +174,9 @@ const WELTEN = { wald: 'Wald', eis: 'Eisberg', hoehle: 'Höhle', pirat: 'Piraten
 const malWelt = () => { for (const b of $('umgebung').children) b.setAttribute('aria-pressed', b.dataset.welt === START); };
 // Startmenue: ein fertiger kleiner Film der Bahn ist sofort da, die 3D-Welt laedt dahinter
 const FILM = !/[?&]film=0/.test(location.search), film = $('film'); let filmNr = 0;
-let filmUrl = null; film.muted = true; film.defaultMuted = true;
-async function filmAb(name) { const nr = ++filmNr; film.hidden = !FILM || name === 'alpen'; if (film.hidden) return; film.classList.add('still'); film.poster = `filme/${name}.webp`; film.removeAttribute('src'); film.load(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let u = `filme/${name}.mp4`; try { const a = await fetch(u); if (a.ok) u = URL.createObjectURL(new Blob([await a.arrayBuffer()], { type: 'video/mp4' })); } catch { /* dann direkt */ } if (nr !== filmNr) return; if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = u.startsWith('blob:') ? u : null; film.src = u; filmLos(); }
+let filmUrl = null, filmHalt = null; film.muted = true; film.defaultMuted = true;
+async function filmAb(name) { const nr = ++filmNr; film.hidden = !FILM || name === 'alpen'; if (film.hidden) return; film.classList.add('still'); film.poster = `filme/${name}.webp`; film.removeAttribute('src'); film.load(); filmHalt?.abort(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; const halt = filmHalt = new AbortController();
+  let u = `filme/${name}.mp4`; try { const a = await fetch(u, { signal: halt.signal }); if (a.ok) u = URL.createObjectURL(new Blob([await a.arrayBuffer()], { type: 'video/mp4' })); } catch { /* dann direkt */ } if (nr !== filmNr) return; if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = u.startsWith('blob:') ? u : null; film.src = u; filmLos(); }
 // Im Stromsparmodus startet ein Film erst nach einer Beruehrung; bis dahin schwenkt das Standbild langsam
 const filmLos = () => { if (!film.hidden && film.paused && film.getAttribute('src')) film.play().catch(() => {}); };
 film.addEventListener('playing', () => film.classList.remove('still')); film.addEventListener('canplay', filmLos); for (const e of ['pointerdown', 'touchend', 'click']) addEventListener(e, filmLos, { passive: true }); document.addEventListener('visibilitychange', () => { if (!document.hidden) filmLos(); });
@@ -204,7 +204,7 @@ async function wechseln(name, sag) {
 
 // ---- Aufbau und Schleife ----
 (async () => {
-  filmAb(START); try { await Promise.race([Promise.all([document.fonts.load('600 40px "Grenze Gotisch"'), document.fonts.load('600 18px Grenze')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* Ersatzschrift reicht */ }
+  KARTEN[START]?.().catch(() => {}); filmAb(START); try { await Promise.race([Promise.all([document.fonts.load('600 40px "Grenze Gotisch"'), document.fonts.load('600 18px Grenze')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* Ersatzschrift reicht */ }
   makeBall(); $('quellen').hidden = START !== 'alpen'; for (const k of KNOEPFE) $(k).disabled = false; $('b-los').textContent = 'Golf spielen';
   let last = performance.now(), t = 0, acc = 0, n = 0; const takte = []; let vor = null, ruhe = 1, halt = false;
   // Gemessen wird der mittlere Takt ueber 80 Bilder. Zu langsam: eine Stufe schlichter. Bringt das nichts (Stromsparmodus zeigt nur 30 Bilder), geht es zurueck und bleibt so

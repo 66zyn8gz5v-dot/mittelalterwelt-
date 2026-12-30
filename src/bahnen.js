@@ -4,17 +4,28 @@ import * as K from './karte.js';
 import { B2, B3 } from './minigolfplan.js';
 import { grobholz, stumpf } from './holzwerk.js';
 import { MB, HOLZ, HOLZ2, DUNKEL, HELL, EISEN, STEIN } from './minigolf.js';
+import { toon, U } from './bau.js';
+import { HOLZMUSTER, DEKO } from './muster.js';
 const { lerp, noise } = K, PI = Math.PI, weich = x => x * x * (3 - 2 * x);
 
 // Hohler Stamm entlang x: aussen Rinde, innen dunkel, an den Enden Jahresringe
 function hohlstamm(L, ra, ri, saat = 1) {
-  const n = 26, m = 7, P = [], N = [], T = [], C = [], q = (a, x) => ra * (0.94 + noise(Math.cos(a) * 2.3 + saat * 7 + 40, Math.sin(a) * 2.3 + x * 0.7 + 40) * 0.17), qi = (a, x) => ri * (0.96 + noise(Math.cos(a) * 2 + 80, Math.sin(a) * 2 + x + saat) * 0.08);
+  const n = 44, m = 7, P = [], N = [], T = [], C = [], q = (a, x) => ra * (0.94 + noise(Math.cos(a) * 2.3 + saat * 7 + 40, Math.sin(a) * 2.3 + x * 0.7 + 40) * 0.17 + noise(a * 5.5 + 90, x * 0.8 + saat) * 0.07), qi = (a, x) => ri * (0.96 + noise(Math.cos(a) * 2 + 80, Math.sin(a) * 2 + x + saat) * 0.08);
   const V = (r, a, x, nx, nr, u, v, f) => { P.push(x, Math.sin(a) * r, Math.cos(a) * r); N.push(nx, Math.sin(a) * nr, Math.cos(a) * nr); T.push(u, v); C.push(...f); };
   const flach = (A, B2, C2, D2) => { for (const w of [A, C2, B2, A, D2, C2]) V(...w); };
-  for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = (i + 1) / n * 2 * PI, R1 = '#5a3f2c', c = new THREE.Color(R1), d = new THREE.Color('#2c1d13'), fa = [c.r, c.g, c.b], fi = [d.r, d.g, d.b], ring = [1, 1, 1];
+  for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = (i + 1) / n * 2 * PI, R1 = '#5a3f2c', c = new THREE.Color(R1), d = new THREE.Color('#2c1d13'), fa = [c.r, c.g, c.b], fi = [d.r, d.g, d.b], ring = [1.35, 1.27, 1.12];
     for (let j = 0; j < m; j++) { const x = (j / m - 0.5) * L, y = ((j + 1) / m - 0.5) * L; flach([q(a, x), a, x, 0, 1, x + 9, a * ra, fa], [q(b, x), b, x, 0, 1, x + 9, b * ra, fa], [q(b, y), b, y, 0, 1, y + 9, b * ra, fa], [q(a, y), a, y, 0, 1, y + 9, a * ra, fa]); flach([qi(a, x), a, x, 0, -1, x + 9, a * ri, fi], [qi(a, y), a, y, 0, -1, y + 9, a * ri, fi], [qi(b, y), b, y, 0, -1, y + 9, b * ri, fi], [qi(b, x), b, x, 0, -1, x + 9, b * ri, fi]); }
     for (const s of [-1, 1]) { const x = s * L / 2, e = (r, w) => [r, w, x, s, 0, 20 + Math.cos(w) * r * 0.45, -20 + Math.sin(w) * r * 0.45, ring], l = [e(qi(a, x), a), e(q(a, x), a), e(q(b, x), b), e(qi(b, x), b)]; flach(...(s < 0 ? l.reverse() : l)); } }
   const g = new THREE.BufferGeometry(); for (const [k, a, z] of [['position', P, 3], ['normal', N, 3], ['uv', T, 2], ['color', C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, z)); g.userData.ton = true; return g;
+}
+// Baut etwas, durch das man hindurchspielt: fest zu sehen; erst wenn der Ball darin liegt oder dahinter verschwindet, wird das Ganze sanft durchsichtig
+function durchspiel(W, teile, u, v, y, { l, r, y: ym }) {
+  const netze = teile.map(([M, mat]) => W.teilnetz(M, mat, u, v, y)), haupt = netze[0], a = new THREE.Vector3(), b = new THREE.Vector3(), S = { k: 1, t: 0 };
+  const drin = (x, y, z, m) => Math.abs(x) < l + m && Math.hypot(y - ym, z) < r + m;
+  haupt.onBeforeRender = (_, __, cam) => { const t = performance.now(), dt = Math.min(0.1, (t - S.t) / 1000); S.t = t; b.copy(U.uBall.value); haupt.worldToLocal(b); haupt.worldToLocal(a.setFromMatrixPosition(cam.matrixWorld)); let zu = false;
+    if (U.uBallView.value.lengthSq() > 0.01) { zu = drin(b.x, b.y, b.z, -0.4); for (let i = 0; i < 12 && !zu; i++) { const f = i / 12; zu = drin(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f, 0); } }
+    S.k += ((zu ? 0.26 : 1) - S.k) * (1 - Math.exp(-dt * 7)); if (S.k > 0.995) S.k = 1; for (const m of netze) { m.material.opacity = S.k; m.material.depthWrite = S.k > 0.6; } };
+  return netze;
 }
 // Natur rund um eine Bahn: Felsen, Blumen, Pilze, Buesche, Stubben; alles neben der Spielflaeche
 export function wildnis(W, PL, { felsen = 13, blumen = 11, buesche = 9 }) {
@@ -33,9 +44,14 @@ export function bahn2(W) {
   mach([[-12, 2.6], [-8.4, 2.6], [-6.2, 2.6, 0.8], [-5.2, 2.6, 0.8], [-3, 2.6], [-1.6, 2.6]], -1, HO); mach([[-0.4, 2.6], [6, 2.6], [6, -2.6], [-0.4, -2.6]], -1, HO);
   abschlag(-10.9, 4); schild(-9.6, 1.6, -PI / 2 + 0.4, 2, B2.par); wickel(-10.4, 5.63, 0, 0.5); wickel(4.6, -5.63, 0, 0.5, 4);
 
-  // Hohler Stamm: nur mittendurch geht es weiter
-  { const u = 2.5, v = 4, L = 2.7; HZ.add(hohlstamm(L, 1.0, 0.66, 3), '#fff', [u, h + 0.42, v], [1, 1, 1], [0, 0, 0], 0.02); for (const s of [-1, 1]) { HZ.solidBox(u, v + s * 0.98, L / 2, 0.45, 0, 1.9); for (const e of [-0.9, 0.1, 0.95]) B.ball(pick(STEIN), [u + e, h + 0.1, v + s * 1.18], [0.28, 0.24, 0.2], [0, R() * 3, 0]); } HZ.solidBox(u, v, L / 2, 1, h + 0.98, 1.9);
-    HZ.add(grobholz(0.9, 0.2, 0.2, '#5a3f2c', 14), '#fff', [u + 0.5, h + 1.62, v + 0.2], [1, 1, 1], [0.3, 0, 1.1], 0.03); for (let i = 0; i < 7; i++) B.ball(pick(['#5b6f34', '#4c5f2d']), [u - 1.1 + i * 0.36, h + 1.36, v + (R() - 0.5) * 0.7], [0.3, 0.09, 0.24], [0, R() * 3, 0], 2, 0.1); }
+  // Hohler Baumstamm: steht wie ein kleines Haus auf der Bahn, gespielt wird mittendurch
+  { const u = 2.5, v = 4, L = 3.1, M = new MB(R), MO = new MB(R); M.add(hohlstamm(L, 1.24, 0.82, 3), '#fff', [0, 0.42, 0], [1, 1, 1], [0, 0, 0], 0.02);
+    for (const s of [-1, 1]) HZ.solidBox(u, v + s * 1.05, L / 2, 0.37, 0, 2.0); HZ.solidBox(u, v, L / 2, 1.05, h + 1.16, h + 1.66);
+    // Aststummel, Moospolster und Baumpilze
+    M.add(grobholz(1.0, 0.24, 0.24, '#5a3f2c', 14), '#fff', [0.55, 1.95, 0.15], [1, 1, 1], [0.3, 0, 1.1], 0.03).add(grobholz(0.6, 0.18, 0.18, '#5a3f2c', 15), '#fff', [-0.75, 1.5, -0.75], [1, 1, 1], [-0.9, 0, 1.4], 0.03);
+    for (let i = 0; i < 11; i++) { const a = (i * 0.618 % 1 - 0.5) * 1.5; MO.ball(['#5b6f34', '#4c5f2d', '#66793b'][i % 3], [-1.25 + i * 0.25, 0.42 + Math.cos(a) * 1.21, Math.sin(a) * 1.21], [0.3, 0.09, 0.25], [a, i, 0], 2, 0.1); }
+    for (const [x, a, r] of [[-1.0, 1.25, 0.2], [-0.72, 1.42, 0.15], [0.9, 1.3, 0.17], [0.3, -1.3, 0.2], [0.62, -1.42, 0.14]]) MO.ball('#c08a52', [x, 0.42 + Math.cos(a) * 1.24, Math.sin(a) * 1.24], [r, 0.05, r], [0, 0, 0], 2, 0.05);
+    durchspiel(W, [[M, toon({ transparent: true }, { ...HOLZMUSTER, see: false })], [MO, toon({ transparent: true }, { ...DEKO, see: false })]], u, v, h, { l: L / 2, r: 1.25, y: 0.42 }); }
 
   // Stampfer: drei schwere Pfosten, die nacheinander niedergehen
   for (const [u, takt] of [[3.6, 0], [0.7, 1.4]]) { for (const s of [-1, 1]) { pfahl(u, -4 + s * 2.05, -0.4, 3.0, 0.24, HOLZ2); B.solidCyl(u, -4 + s * 2.05, 0.14, -0.4, 3); balken([u - 0.55, -4 + s * 2.05, -0.1], [u, -4 + s * 2.05, 1.5], 0.12, 0.12, HOLZ2, false); } balken([u, -6.35, 2.95], [u, -1.65, 2.95], 0.3, 0.34, HOLZ, false); balken([u, -6.2, 1.9], [u, -1.8, 1.9], 0.16, 0.4, HOLZ2, false);

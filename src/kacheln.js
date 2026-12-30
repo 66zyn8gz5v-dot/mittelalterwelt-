@@ -2,7 +2,7 @@
 // Je Kachel gibt es groebere Fassungen fuer die Ferne (nahe Punkte werden zusammengelegt, es entstehen keine Loecher).
 import * as THREE from 'three';
 import { ohneSicht } from './bau.js';
-const STUFEN = [[0, 0], [9, 0.045], [26, 0.12]];
+const STUFEN = [[0, 0], [6.5, 0.045], [17, 0.1], [36, 0.2]];
 
 
 // Punkte je Groesse zusammenlegen: liefert fuer jeden Punkt die Nummer seines Haeufchens und dessen Mitte
@@ -37,13 +37,15 @@ export async function kacheln(scene, pause, mobile) { const beginn = performance
     const g = m.geometry;
     if (m.isInstancedMesh) {
       if (m.count < 12 || Object.values(g.attributes).some(a => a.isInstancedBufferAttribute) || m.instanceMatrix.usage !== THREE.StaticDrawUsage) continue; m.computeBoundingSphere(); if (m.boundingSphere.radius < 30) continue; if (!g.boundingBox) g.computeBoundingBox();
-      const E = m.instanceMatrix.array, je = (g.index ? g.index.count : g.attributes.position.count) / 3, Z = teile(Array.from({ length: m.count }, (_, i) => i), i => [E[i * 16 + 12], E[i * 16 + 14]], l => l.length * je, 14000, 20); if (Z.length < 2 && !g.userData.fern) continue;
+      const E = m.instanceMatrix.array, je = (g.index ? g.index.count : g.attributes.position.count) / 3, Z = teile(Array.from({ length: m.count }, (_, i) => i), i => [E[i * 16 + 12], E[i * 16 + 14]], l => l.length * je, 14000, 20); const mi = m.material; // Formen ohne eigene Fernfassung bekommen eine
+      if (!g.userData.fern && je > 240 && !mi.alphaTest && !mi.map && g.attributes.normal) { const s = Math.min(0.14, (g.boundingBox.max.y - g.boundingBox.min.y) * 0.09), n = je * 3, l = Array.from({ length: n }, (_, i) => g.index ? g.index.getX(i) : i), f = netz(g, l, haufen(g.attributes.position, g.attributes.position.count, s)); if (f.index.count < n * 0.7 && f.index.count > 60) g.userData.fern = f; }
+      if (Z.length < 2 && !g.userData.fern) continue;
       const klein = g.boundingBox.max.y < 0.6, gruppe = new THREE.Group();
       for (const l of Z) { const k = new THREE.InstancedMesh(g, m.material, l.length); l.forEach((i, j) => { m.getMatrixAt(i, M); k.setMatrixAt(j, M); if (m.instanceColor) { m.getColorAt(i, c); k.setColorAt(j, c); } }); k.computeBoundingSphere(); k.boundingSphere.radius += 0.6; gruppe.add(fertig(m, k, { nah: g, fern: g.userData.fern, zahl: l.length, halm: klein && !m.castShadow })); }
       m.count = 0; m.visible = false; gruppe.position.copy(m.position); gruppe.quaternion.copy(m.quaternion); gruppe.scale.copy(m.scale); m.parent.add(gruppe); continue;
     }
     const p = g.attributes.position, idx = g.index?.array, n = idx ? idx.length : p.count; if (n < 18000) continue; g.computeBoundingSphere(); if (g.boundingSphere.radius < 9) continue;
-    const mat = m.material, einfach = mat.side === THREE.FrontSide && !mat.alphaTest && !mat.map && g.attributes.normal, D = i => idx ? idx[i] : i, H = einfach ? STUFEN.map(([, s]) => s ? haufen(p, p.count, s) : null) : [null], Z = teile(Array.from({ length: n / 3 }, (_, i) => i * 3), i => { const a = D(i), b = D(i + 1), d = D(i + 2); return [(p.getX(a) + p.getX(b) + p.getX(d)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3]; }, l => l.length, 12000, 13);
+    const mat = m.material, einfach = !mat.alphaTest && !mat.map && g.attributes.normal, D = i => idx ? idx[i] : i, H = einfach ? STUFEN.map(([, s]) => s ? haufen(p, p.count, s) : null) : [null], Z = teile(Array.from({ length: n / 3 }, (_, i) => i * 3), i => { const a = D(i), b = D(i + 1), d = D(i + 2); return [(p.getX(a) + p.getX(b) + p.getX(d)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3]; }, l => l.length, 12000, 13);
     for (const z of Z) { const l = []; for (const i of z) l.push(D(i), D(i + 1), D(i + 2));
       const S = H.map(h => netz(g, l, h)), k = new THREE.Mesh(S[0], mat); S[0].computeBoundingSphere(); S[0].computeBoundingBox(); S[0].boundingSphere.radius += 0.7; for (const s of S) s.boundingSphere = S[0].boundingSphere; m.add(fertig(m, k, { geo: S }));
       if (performance.now() - uhr > 60) { await pause(); uhr = performance.now(); }
@@ -60,12 +62,12 @@ export async function kacheln(scene, pause, mobile) { const beginn = performance
   // Fuer die Schatten reichen die groben Fassungen. Getauscht wird kurz vor dem Schattenbild; das Hauptbild hat seine Netze da schon beisammen
   const S = []; for (const t of T) { if (!t.m.castShadow) continue; if (mobile && /^(gelaende|boden|fernland)$/.test(t.m.name)) { t.m.castShadow = false; continue; } if (t.geo?.[1] || t.fern) S.push(t); }
   return {
-    schattenAn() { for (const t of S) { t.vor = t.m.geometry; t.m.geometry = t.geo ? t.geo[Math.max(1, t.stufe)] : t.fern; } },
+    schattenAn() { for (const t of S) { t.vor = t.m.geometry; t.m.geometry = t.geo ? t.geo[Math.min(t.geo.length - 1, t.stufe + 1)] : t.fern; } },
     schattenAus() { for (const t of S) if (t.vor) { t.m.geometry = t.vor; t.vor = null; } },
     T, dauer: performance.now() - beginn,
     // Fassungen ohne Durchsicht-Pruefung im Hintergrund uebersetzen; erst danach werden sie benutzt
     async vorbereiten(renderer, camera) { const G = new THREE.Group(), M2 = new Map(); for (const t of T) { const f = ohneSicht(t.voll); if (!f) continue; t.frei = f; const k = f.uuid + !!t.nah + t.m.receiveShadow; if (!M2.has(k)) { M2.set(k, 1); const d = t.nah ? new THREE.InstancedMesh(t.nah, f, 1) : new THREE.Mesh(t.geo[0], f); if (t.m.instanceColor) d.setColorAt(0, c.set('#fff')); d.receiveShadow = t.m.receiveShadow; G.add(d); } } await renderer.compileAsync(G, camera, scene); bereit = true; },
-    bild(cam, ball, q) { nr++; const fak = 0.55 + q * 0.45; if (nr % 8 === 1) for (const k of KLEIN) { const e = k.m.matrixWorld.elements, d = Math.hypot(e[12] - cam.x, e[13] - cam.y, e[14] - cam.z) - 6; k.m.layers.mask = d * 0.016 > k.r * fak ? 0 : 1; }
+    bild(cam, ball, q) { nr++; const fak = (0.55 + q * 0.45) * (mobile ? 0.88 : 1); if (nr % 8 === 1) for (const k of KLEIN) { const e = k.m.matrixWorld.elements, d = Math.hypot(e[12] - cam.x, e[13] - cam.y, e[14] - cam.z) - 6; k.m.layers.mask = d * 0.016 > k.r * fak ? 0 : 1; }
       if (nr % 3 === 1) for (const t of T) { const m = t.m, B = m.isInstancedMesh ? m.boundingSphere : t.geo[0].boundingSphere; t.kugel.copy(B).applyMatrix4(m.matrixWorld); const d = Math.max(0, cam.distanceTo(t.kugel.center) - t.kugel.radius) / fak;
         if (t.geo) { let s = 0; for (let i = 1; i < t.geo.length; i++) if (d > STUFEN[i][0] * (t.stufe >= i ? 0.88 : 1)) s = i; if (s !== t.stufe) { t.stufe = s; m.geometry = t.geo[s]; } } else if (t.fern) { const s = d > (t.stufe ? 15 : 18) ? 1 : 0; if (s !== t.stufe) { t.stufe = s; m.geometry = s ? t.fern : t.nah; } } else if (t.halm) m.count = Math.ceil(t.zahl * Math.max(0.3, Math.min(1, 1.25 - d / 48)) * fak); }
       if (!bereit) return; if (ball) { // je Bild ein Strahl, reihum neben und ueber den Ball
