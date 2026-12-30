@@ -2,7 +2,7 @@
 // Je Kachel gibt es groebere Fassungen fuer die Ferne (nahe Punkte werden zusammengelegt, es entstehen keine Loecher).
 import * as THREE from 'three';
 import { ohneSicht } from './bau.js';
-const STUFEN = [[0, 0], [13, 0.045], [34, 0.12]];
+const STUFEN = [[0, 0], [9, 0.045], [26, 0.12]];
 
 
 // Punkte je Groesse zusammenlegen: liefert fuer jeden Punkt die Nummer seines Haeufchens und dessen Mitte
@@ -29,7 +29,7 @@ function teile(l, ort, kosten, genug, klein, x = 0, z = 0, g = 512, aus = []) {
 }
 const gewoehnlich = m => m.isMesh && !m.isSkinnedMesh && m.frustumCulled && !Array.isArray(m.material) && !m.material.transparent && !Object.values(m.geometry.attributes).some(a => a.isInterleavedBufferAttribute) && !m.geometry.isInstancedBufferGeometry && !m.geometry.groups.length;
 
-export async function kacheln(scene, pause) { const beginn = performance.now();
+export async function kacheln(scene, pause, mobile) { const beginn = performance.now();
   const T = [], L = []; scene.updateMatrixWorld(true); scene.traverse(m => { if (gewoehnlich(m)) L.push(m); }); let uhr = performance.now(); const M = new THREE.Matrix4(), c = new THREE.Color();
   const fertig = (alt, k, extra) => { k.name = alt.name; k.castShadow = alt.castShadow; k.receiveShadow = alt.receiveShadow; k.renderOrder = alt.renderOrder; if (alt.customDepthMaterial) k.customDepthMaterial = alt.customDepthMaterial; k.matrixAutoUpdate = false; T.push({ m: k, kugel: new THREE.Sphere(), voll: alt.material, frei: null, stufe: 0, dicht: 0, ...extra }); return k; };
   for (const m of L) {
@@ -43,7 +43,7 @@ export async function kacheln(scene, pause) { const beginn = performance.now();
       m.count = 0; m.visible = false; gruppe.position.copy(m.position); gruppe.quaternion.copy(m.quaternion); gruppe.scale.copy(m.scale); m.parent.add(gruppe); continue;
     }
     const p = g.attributes.position, idx = g.index?.array, n = idx ? idx.length : p.count; if (n < 18000) continue; g.computeBoundingSphere(); if (g.boundingSphere.radius < 9) continue;
-    const mat = m.material, einfach = mat.side === THREE.FrontSide && !mat.alphaTest && !mat.map && g.attributes.normal, D = i => idx ? idx[i] : i, H = einfach ? STUFEN.map(([, s]) => s ? haufen(p, p.count, s) : null) : [null], Z = teile(Array.from({ length: n / 3 }, (_, i) => i * 3), i => { const a = D(i), b = D(i + 1), d = D(i + 2); return [(p.getX(a) + p.getX(b) + p.getX(d)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3]; }, l => l.length, 7000, 10);
+    const mat = m.material, einfach = mat.side === THREE.FrontSide && !mat.alphaTest && !mat.map && g.attributes.normal, D = i => idx ? idx[i] : i, H = einfach ? STUFEN.map(([, s]) => s ? haufen(p, p.count, s) : null) : [null], Z = teile(Array.from({ length: n / 3 }, (_, i) => i * 3), i => { const a = D(i), b = D(i + 1), d = D(i + 2); return [(p.getX(a) + p.getX(b) + p.getX(d)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(d)) / 3]; }, l => l.length, 12000, 13);
     for (const z of Z) { const l = []; for (const i of z) l.push(D(i), D(i + 1), D(i + 2));
       const S = H.map(h => netz(g, l, h)), k = new THREE.Mesh(S[0], mat); S[0].computeBoundingSphere(); S[0].computeBoundingBox(); S[0].boundingSphere.radius += 0.7; for (const s of S) s.boundingSphere = S[0].boundingSphere; m.add(fertig(m, k, { geo: S }));
       if (performance.now() - uhr > 60) { await pause(); uhr = performance.now(); }
@@ -54,11 +54,17 @@ export async function kacheln(scene, pause) { const beginn = performance.now();
   // Verdeckt diese Kachel den Ball? Strahl gegen alle Dreiecke, ohne Speicher anzulegen
   const verdeckt = (g, r, weit) => { const p = g.attributes.position.array, I = g.index.array, ox = r.origin.x, oy = r.origin.y, oz = r.origin.z, dx = r.direction.x, dy = r.direction.y, dz = r.direction.z;
     for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x = p[a], y = p[a + 1], z = p[a + 2], ex = p[b] - x, ey = p[b + 1] - y, ez = p[b + 2] - z, fx = p[c] - x, fy = p[c + 1] - y, fz = p[c + 2] - z, hx = dy * fz - dz * fy, hy = dz * fx - dx * fz, hz = dx * fy - dy * fx, D = ex * hx + ey * hy + ez * hz; if (D > -1e-9 && D < 1e-9) continue; const k = 1 / D, sx = ox - x, sy = oy - y, sz = oz - z, u = k * (sx * hx + sy * hy + sz * hz); if (u < 0 || u > 1) continue; const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = k * (dx * qx + dy * qy + dz * qz); if (v < 0 || u + v > 1) continue; const t = k * (fx * qx + fy * qy + fz * qz); if (t > 0 && t < weit) return true; } return false; };
+  // Kleinkram, der in der Ferne nur noch ein paar Bildpunkte gross waere, wird gar nicht erst gezeichnet
+  const KLEIN = []; { const meine = new Set(T.map(t => t.m)); scene.traverse(m => { if (!(m.isMesh || m.isPoints) || meine.has(m) || !m.frustumCulled || !m.geometry.attributes.position?.count || m.geometry.isInstancedBufferGeometry) return; if (m.isInstancedMesh) { m.computeBoundingSphere(); if (m.boundingSphere.radius > 6) return; KLEIN.push({ m, r: m.boundingSphere.radius }); return; } if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); const w = m.geometry.boundingSphere.radius * m.matrixWorld.getMaxScaleOnAxis(); if (w > 0 && w < 6) KLEIN.push({ m, r: w }); }); }
+  // Fuer die Schatten reichen die groben Fassungen. Getauscht wird kurz vor dem Schattenbild; das Hauptbild hat seine Netze da schon beisammen
+  const S = []; for (const t of T) { if (!t.m.castShadow) continue; if (mobile && /^(gelaende|boden|fernland)$/.test(t.m.name)) { t.m.castShadow = false; continue; } if (t.geo?.[1] || t.fern) S.push(t); }
   return {
+    schattenAn() { for (const t of S) { t.vor = t.m.geometry; t.m.geometry = t.geo ? t.geo[Math.max(1, t.stufe)] : t.fern; } },
+    schattenAus() { for (const t of S) if (t.vor) { t.m.geometry = t.vor; t.vor = null; } },
     T, dauer: performance.now() - beginn,
     // Fassungen ohne Durchsicht-Pruefung im Hintergrund uebersetzen; erst danach werden sie benutzt
     async vorbereiten(renderer, camera) { const G = new THREE.Group(), M2 = new Map(); for (const t of T) { const f = ohneSicht(t.voll); if (!f) continue; t.frei = f; const k = f.uuid + !!t.nah + t.m.receiveShadow; if (!M2.has(k)) { M2.set(k, 1); const d = t.nah ? new THREE.InstancedMesh(t.nah, f, 1) : new THREE.Mesh(t.geo[0], f); if (t.m.instanceColor) d.setColorAt(0, c.set('#fff')); d.receiveShadow = t.m.receiveShadow; G.add(d); } } await renderer.compileAsync(G, camera, scene); bereit = true; },
-    bild(cam, ball, q) { nr++; const fak = 0.55 + q * 0.45;
+    bild(cam, ball, q) { nr++; const fak = 0.55 + q * 0.45; if (nr % 8 === 1) for (const k of KLEIN) { const e = k.m.matrixWorld.elements, d = Math.hypot(e[12] - cam.x, e[13] - cam.y, e[14] - cam.z) - 6; k.m.layers.mask = d * 0.016 > k.r * fak ? 0 : 1; }
       if (nr % 3 === 1) for (const t of T) { const m = t.m, B = m.isInstancedMesh ? m.boundingSphere : t.geo[0].boundingSphere; t.kugel.copy(B).applyMatrix4(m.matrixWorld); const d = Math.max(0, cam.distanceTo(t.kugel.center) - t.kugel.radius) / fak;
         if (t.geo) { let s = 0; for (let i = 1; i < t.geo.length; i++) if (d > STUFEN[i][0] * (t.stufe >= i ? 0.88 : 1)) s = i; if (s !== t.stufe) { t.stufe = s; m.geometry = t.geo[s]; } } else if (t.fern) { const s = d > (t.stufe ? 15 : 18) ? 1 : 0; if (s !== t.stufe) { t.stufe = s; m.geometry = s ? t.fern : t.nah; } } else if (t.halm) m.count = Math.ceil(t.zahl * Math.max(0.3, Math.min(1, 1.25 - d / 48)) * fak); }
       if (!bereit) return; if (ball) { // je Bild ein Strahl, reihum neben und ueber den Ball

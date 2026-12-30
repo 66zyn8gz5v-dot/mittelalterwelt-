@@ -110,3 +110,32 @@ p{margin-block:0 16px;text-wrap:pretty}
 @media(max-height:520px){#g-tipp{display:none}#g-tafel{position:fixed;right:14px;top:66px}#g-ende{padding:12px 20px}#g-ende h2{font-size:34px}#g-ende p{margin-bottom:6px}#g-ende button{min-height:44px;margin-top:6px}}
 
 @media(max-width:560px) and (max-height:720px){#start{gap:7px;padding-top:14px}#umgebung button{height:76px}#start>button{min-height:52px}#start>#b-los{min-height:68px}h1{font-size:42px}#hilfe{font-size:15px}}
+
+/* Ergebnistafel am Ende einer Welt */
+#ergebnis{position:fixed;inset:0;display:grid;place-items:center;padding:14px;overflow:auto;background:radial-gradient(#0d201400 30%,#0d2014b0)}
+#e-tafel{position:relative;width:min(640px,100%);padding:26px 34px 24px;text-align:center;border-radius:14px;background:#102817f0;box-shadow:0 0 0 3px #6b4526,0 0 0 6px #2a1a0e,0 22px 50px #06100ab0;animation:auf .55s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes auf{from{transform:translateY(40px) scale(.94);opacity:0}}
+#e-tafel h2{font:600 clamp(40px,8vw,60px)/1 "Grenze Gotisch",Georgia,serif;margin:0 0 6px}
+#e-text{margin:0 0 14px}
+#e-sterne{display:flex;justify-content:center;gap:10px;margin:0 0 8px}
+#e-sterne i{width:44px;height:44px;background:#3a5540;clip-path:polygon(50% 0,62% 35%,98% 35%,69% 57%,79% 92%,50% 71%,21% 92%,31% 57%,2% 35%,38% 35%)}
+#e-sterne .an{background:linear-gradient(#ffe08a,#e0a324)}
+#e-rolle{overflow-x:auto;margin-bottom:14px}
+#e-tabelle{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#e-tabelle td,#e-tabelle th{padding:8px 5px;text-align:center;font-weight:400}
+#e-tabelle th:first-child{text-align:left;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#e-tabelle tr:first-child th{border-bottom:2px solid #6b4526;color:#d9c79a}
+#e-tabelle .par{color:#c5bd9f}
+#e-tabelle .wer{background:#24502f;font-size:22px;box-shadow:inset 5px 0 0 var(--f,#e0a324)}
+#e-tabelle .wer th{padding-left:14px;font-weight:600}
+#e-tabelle .summe{font-weight:600}
+#e-tabelle .gut{color:#9be08a}#e-tabelle .ueber{color:#ffb48f}
+#e-tafel button{background:#24502f;display:block;width:100%;min-height:50px;margin-top:8px}
+#e-tafel button[hidden]{display:none}
+#e-tafel button:disabled{filter:saturate(.5);cursor:default}
+#e-weiter{background:var(--siegel)!important}
+#konfetti{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#konfetti i{position:absolute;top:-20px;width:9px;height:15px;animation:fallen 5s linear infinite}
+@keyframes fallen{to{transform:translate3d(40px,108vh,0) rotate(700deg)}}
+@media(max-height:620px){#e-tafel{padding:14px 22px}#e-sterne i{width:30px;height:30px}#e-tabelle td,#e-tabelle th{padding:4px}#e-tafel button{display:inline-block;width:auto;min-height:44px;margin:4px}}
+@media(prefers-reduced-motion:reduce){#e-tafel{animation:none}}

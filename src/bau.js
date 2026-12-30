@@ -21,11 +21,15 @@ ramp.minFilter = ramp.magFilter = THREE.LinearFilter; ramp.needsUpdate = true;
 export const unterWasser = { an: false };
 const NETZ = `{ vec2 p = mod(vKw.xz * .55 + vKw.y * vec2(.21, .13), 6.28318) - 250., i = p; float c = 1., te = uTime * .55; for (int n = 0; n < 3; n++) { float t = te * (1. - 3.5 / float(n + 1)); i = p + vec2(cos(t - i.x) + sin(t + i.y), sin(t - i.y) + cos(t + i.x)); c += 1. / length(vec2(p.x / (sin(i.x + t) / .005), p.y / (cos(i.y + t) / .005))); } c = pow(abs(1.17 - pow(c / 3., 1.4)), 8.); vec3 wn = inverseTransformDirection(normal, viewMatrix); outgoingLight += diffuseColor.rgb * vec3(.75, 1., .95) * min(c, 1.4) * .85 * smoothstep(-.1, .8, wn.y); }
 `;
+// Das Zufallsmuster steckt fertig in einer kleinen Tabelle: je Feld die vier Eckwerte. Ein Nachschlagen statt vier Berechnungen, das Bild bleibt gleich
+const RAU = (() => { const n = 256, f = v => v - Math.floor(v), h = (x, y) => { let a = f((x & 255) * 123.34), b = f((y & 255) * 456.21); const d = a * (a + 45.32) + b * (b + 45.32); a += d; b += d; return f(a * b); }, W = new Float32Array(n * n), D = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) W[y * n + x] = h(x, y) * 255; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, x1 = (x + 1) & 255, y1 = (y + 1) & 255; D[i] = W[y * n + x]; D[i + 1] = W[y * n + x1]; D[i + 2] = W[y1 * n + x]; D[i + 3] = W[y1 * n + x1]; } const t = new THREE.DataTexture(D, n, n); t.needsUpdate = true; return { value: t }; })();
+const VN = /float vn\(vec2 p\)\{[^}]*\}/, VNT = 'uniform sampler2D uRau; float vn(vec2 p){ vec2 i = floor(p), f = p - i; f = f*f*(3.-2.*f); vec4 q = texelFetch(uRau, ivec2(i) & 255, 0); vec2 m = mix(q.xz, q.yw, f.x); return mix(m.x, m.y, f.y); }';
+const schnell = q => /[?&]rau=0/.test(location.search) ? q : q.replace(VN, VNT);
 // Alles zwischen Kamera und Ball wird gepunktet durchsichtig, damit der Ball immer zu sehen ist.
 export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = '', frag = '' } = {}) {
   const nass = unterWasser.an && mat.isMeshToonMaterial;
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, { uRau: RAU });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\n' + vertPars)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vert);
@@ -40,6 +44,7 @@ export function patch(mat, { vertPars = '', vert = '', see = true, fragPars = ''
           vec3 vp = -vViewPosition; float tt = dot(vp, uBallView) / bb;
           if (tt < .93 && length(vp - uBallView * max(tt, 0.)) < .85 && dot(vp - uBallView, viewMatrix[1].xyz) > .0 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 4.) > .5) discard;
         }`);
+    s.vertexShader = schnell(s.vertexShader); s.fragmentShader = schnell(s.fragmentShader);
   };
   mat.customProgramCacheKey = () => vertPars + vert + see + frag + nass;
   if (see) DOPPEL.set(mat, () => { const war = unterWasser.an; unterWasser.an = nass; const z = patch(mat.clone(), { vertPars, vert, see: false, fragPars, frag }); unterWasser.an = war; if (mat.emissive) z.emissive = mat.emissive; z.color = mat.color; return z; });

@@ -19,12 +19,13 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: tru
 const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 1600);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 // Grafikstufen: 0 ist die schoenste. Tablets fangen in der Mitte an; die passende Stufe wird gemerkt
-const STUFEN = mobile ? [[1.5, 1], [1.2, 0.9], [1, 0.75], [0.85, 0.6], [0.7, 0.45]] : [[2, 1], [1.5, 1], [1.2, 0.86], [1, 0.7], [0.85, 0.5]]; let gst = mobile ? 1 : 0; try { const a = localStorage.getItem('mittelalterwelt-stufe'); if (a !== null && STUFEN[+a]) gst = +a; } catch { /* dann ohne Merken */ }
+const STUFEN = mobile ? [[1.4, 1], [1.15, 0.9], [1, 0.75], [0.85, 0.6], [0.7, 0.45]] : [[2, 1], [1.5, 1], [1.2, 0.86], [1, 0.7], [0.85, 0.5]]; let gst = mobile ? 2 : 0; try { const a = localStorage.getItem('mittelalterwelt-stufe2'); if (a !== null && STUFEN[+a]) gst = +a; } catch { /* dann ohne Merken */ }
 let ratio = Math.min(devicePixelRatio, STUFEN[gst][0]);
 function size() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 0.8 ? 70 : 58; camera.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
 const sun = new THREE.DirectionalLight('#fff', 3), hemi = new THREE.HemisphereLight('#fff', '#484', 2);
+{ const sch = sun.shadow, alt = sch.updateMatrices; sch.updateMatrices = function (...a) { W?.kach?.schattenAn(); return alt.apply(this, a); }; }
 sun.castShadow = true; sun.shadow.mapSize.setScalar(mobile ? 1024 : 4096); sun.shadow.radius = mobile ? 1.6 : 2.6; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06;
 
 // Tageszeiten: Himmel oben/unten, Sonne, Licht, Nebel
@@ -88,10 +89,11 @@ function reise(o, still) { if (!still && G.an) golfEnde(); W.ortswechsel(o.x, o.
 // ---- Kamera ----
 let snap = true, senk = 0, blick = { x: 0, y: 0, z: 0 }; const look = new THREE.Vector3();
 function kamera(dt, t) {
+  if (feier) { feier += dt; blick = W.titel(camera, feier * 1.6); U.uBallView.value.set(0, 0, 0); return; }
   if (mode === 'titel') { blick = W.titel(camera, t); U.uBallView.value.set(0, 0, 0); return; }
   if (G.an) { // Blick folgt der Bahn oder der Stroemung, bis man selbst dreht
     const dreh = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), nick = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (dreh) { yaw -= dreh * dt * (keys.ShiftLeft || keys.ShiftRight ? 0.3 : 1.1); zielYaw = null; } pitch = clamp(pitch + nick * dt * 0.8, -0.2, 1.4);
-    if (!G.bereit && !G.fertig && !ptr.size) zielYaw = G.richtung() ?? zielYaw; if (zielYaw !== null) { const d = Math.atan2(Math.sin(zielYaw - yaw), Math.cos(zielYaw - yaw)); yaw += d * (1 - Math.exp(-dt * (G.bereit ? 4 : 2.2))); if (Math.abs(d) < 0.004) zielYaw = null; } G.bild(dt, ziel ?? yaw); }
+    if (!G.bereit && !G.fertig && !ptr.size) zielYaw = G.richtung() ?? zielYaw; if (zielYaw !== null) { const d = Math.atan2(Math.sin(zielYaw - yaw), Math.cos(zielYaw - yaw)); yaw += d * (1 - Math.exp(-dt * (G.bereit ? 4 : 2.2))); if (Math.abs(d) < 0.004) zielYaw = null; } if (schwenk !== null && ziel !== null) yaw += Math.atan2(Math.sin(schwenk - yaw), Math.cos(schwenk - yaw)) * (1 - Math.exp(-dt * 3.2)); G.bild(dt, ziel ?? yaw); }
   // eingelocht: die Kamera beugt sich ueber das Loch, bis es weitergeht
   const drin = G.an && G.fertig && ball.p.y < G.b.loch.y; senk += ((drin ? 1 : 0) - senk) * (1 - Math.exp(-dt * (drin ? 3.2 : 9))); if (!drin && snap) senk = 0; const pk = pitch + (Math.max(1.12, pitch) - pitch) * senk;
   shown += (dist - shown) * Math.min(1, dt * 8); e2.copy(ball.p); e2.y += (0.16 + shown * 0.07) * (1 - senk); if (drin) e2.y = G.b.loch.y - 0.1; snap ? look.copy(e2) : look.lerp(e2, 1 - Math.exp(-dt * 18)); snap = false;
@@ -104,10 +106,10 @@ function kamera(dt, t) {
 // ---- Bedienung ----
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; if (/^(Arrow|Space)/.test(e.code) && mode === 'spiel' && !/BUTTON|INPUT/.test(e.target.tagName)) e.preventDefault(); if (e.target.tagName === 'INPUT' || !$('wahl').hidden) { if (e.code === 'Escape') $('wahl').hidden = true; return; } keys[e.code] = true; if (e.code === 'Space' && !e.repeat && e.target.tagName !== 'BUTTON') { if (G.an) G.halten(); else jump = true; } if (e.code === 'KeyR' && !e.repeat && G.an) G.zurueck(true); if (e.code === 'Escape') { orteAuf(false); bahnenAuf(false); menueAuf(false); G.abbrechen(); ziel = null; } });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') G.los(yaw); }); addEventListener('blur', () => { if (G.laden) G.abbrechen(); for (const k in keys) keys[k] = false; });
-const ptr = new Map(); let pinch = 0, ziel = null;
+const ptr = new Map(); let pinch = 0, ziel = null, schwenk = null;
 // Schleuder: Finger irgendwo auflegen, ziehen, loslassen. Der Ball fliegt genau entgegen der Zugrichtung (bezogen auf das Bild), die Kamera bleibt dabei stehen.
 // Umschauen: zwei Finger, rechte Maustaste oder A und D; solange der Ball rollt auch ein Finger
-const schleudern = (p, e) => { const dx = e.clientX - p.x0, dy = e.clientY - p.y0, l = Math.hypot(dx, dy); if (l < 8 && G.laden !== 2) return; if (G.ziehen(clamp((l - 8) / clamp(Math.min(innerWidth, innerHeight) * 0.42, 120, 280), 0, 1)) && l > 8) ziel = yaw + Math.atan2(dx, dy); };
+const schleudern = (p, e) => { const dx = e.clientX - p.x0, dy = e.clientY - p.y0, l = Math.hypot(dx, dy); if (l < 8 && G.laden !== 2) return; if (G.ziehen(clamp((l - 8) / clamp(Math.min(innerWidth, innerHeight) * 0.42, 120, 280), 0, 1)) && l > 8) { p.yaw0 ??= yaw; const w = Math.atan2(dx, dy); ziel = p.yaw0 + w; schwenk = p.yaw0 + 0.7 * Math.sin(w) * Math.min(1, (l - 8) / 45); } };
 canvas.addEventListener('pointerdown', e => { if (mode !== 'spiel') return; orteAuf(false); bahnenAuf(false); menueAuf(false); canvas.setPointerCapture(e.pointerId); const zug = G.an && G.bereit && !G.laden && !ptr.size && !e.button; if (zug || !G.an || !G.bereit) zielYaw = null; const move = !G.an && e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && ![...ptr.values()].some(p => p.move); if (ptr.size) { for (const p of ptr.values()) p.zug = false; if (G.laden === 2) G.abbrechen(); ziel = null; } ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, move, zug }); if (move) { $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; } pinch = 0; });
 canvas.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) return;
   if (p.move) { let x = (e.clientX - p.x0) / 50, y = (e.clientY - p.y0) / 50; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; $('stick').firstChild.style.transform = `translate(${x * 45}px,${y * 45}px)`; return; }
@@ -116,7 +118,7 @@ canvas.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if
   if (looks.length === 2) { const d = Math.hypot(looks[0].x - looks[1].x, looks[0].y - looks[1].y); if (pinch) dist = clamp(dist * pinch / d, 0.9, 16); pinch = d; }
   const k = (e.pointerType === 'mouse' ? 0.005 : 0.0075) / looks.length; zielYaw = null; yaw -= (p.x - ox) * k; pitch = clamp(pitch + (p.y - oy) * k, -0.45, 1.45); });
 canvas.addEventListener('pointermove', e => { if (!ptr.size && e.pointerType === 'mouse') canvas.style.cursor = mode === 'spiel' && G.an && G.bereit ? 'grab' : ''; });
-const up = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = 0; if (p?.zug && G.laden === 2) { if (e.type === 'pointerup') { schleudern(p, e); G.los(ziel ?? yaw); } else G.abbrechen(); } if (p?.zug) ziel = null; if (p?.move) { stick.x = stick.y = 0; $('stick').hidden = true; $('stick').firstChild.style.transform = ''; } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+const up = e => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); pinch = 0; if (p?.zug && G.laden === 2) { if (e.type === 'pointerup') { schleudern(p, e); G.los(ziel ?? yaw); } else G.abbrechen(); } if (p?.zug) { if (p.yaw0 !== undefined && G.bereit) zielYaw = p.yaw0; ziel = schwenk = null; } if (p?.move) { stick.x = stick.y = 0; $('stick').hidden = true; $('stick').firstChild.style.transform = ''; } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', e => { e.preventDefault(); dist = clamp(dist * Math.exp(e.deltaY * 0.0012), 0.9, 16); }, { passive: false }); canvas.addEventListener('contextmenu', e => e.preventDefault());
 function menueAuf(a) { $('leiste').classList.toggle('auf', a); $('b-menue').setAttribute('aria-expanded', a); }
 $('b-menue').onclick = () => { const a = !$('leiste').classList.contains('auf'); orteAuf(false); bahnenAuf(false); menueAuf(a); }; $('leiste').addEventListener('click', e => { if (e.target.closest('#b-golf,#b-ball2,#b-orte,#g-zurueck,#g-raus')) menueAuf(false); });
@@ -124,7 +126,26 @@ function orteAuf(a) { if (a) bahnenAuf(false); $('orte').hidden = !a; $('b-orte'
 $('b-orte').onclick = () => orteAuf($('orte').hidden); $('b-zeit').onclick = () => { zeit = (zeit + 1) % 4; $('zeit').textContent = ZEITEN[zeit].n; };
 $('b-ton').onclick = () => { const a = audio ? audio.toggle() : false; $('b-ton').textContent = a ? 'Ton an' : 'Ton aus'; $('b-ton').setAttribute('aria-pressed', a); }; const malMusik = () => { $('b-musik').textContent = audio && !audio.musik ? 'Musik aus' : 'Musik an'; $('b-musik').setAttribute('aria-pressed', !audio || audio.musik); }; $('b-musik').onclick = () => { audio?.musikUm(); malMusik(); }; $('b-sprung').onpointerdown = () => { jump = true; };
 // ---- Golf-Bedienung ----
-$('g-zurueck').onclick = () => { G.zurueck(true); canvas.focus(); }; $('g-raus').onclick = $('g-frei').onclick = () => { golfEnde(); canvas.focus(); }; $('g-nochmal').onclick = () => { if (runde) { runde.leute.forEach(s => { s.summe -= s.schlaege; }); runde.bahnen--; } golfStart(G.b); }; $('g-weiter').onclick = () => golfStart(W.bahnen[(W.bahnen.indexOf(G.b) + 1) % W.bahnen.length]);
+$('g-zurueck').onclick = () => { G.zurueck(true); canvas.focus(); }; $('g-raus').onclick = $('g-frei').onclick = () => { golfEnde(); canvas.focus(); }; $('g-nochmal').onclick = () => golfStart(G.b); $('g-weiter').onclick = () => { if (G.amZiel()) tafelAuf(); else golfStart(W.bahnen[W.bahnen.indexOf(G.b) + 1]); };
+// ---- Ende einer Welt: Rundflug und Ergebnistafel ----
+let feier = 0;
+const zelle = (art, text, klasse) => { const e = document.createElement(art); e.textContent = text; if (klasse) e.className = klasse; return e; }, zuPar = d => d === 0 ? '±0' : d > 0 ? `+${d}` : `−${-d}`;
+function tafelAuf() {
+  const E = G.ergebnis(), L = E.leute, s = L[0], gleich = !E.allein && L[1] && L[0].summe === L[1].summe, T = $('e-tabelle'); feier = 0.001; G.pfeil.visible = false; $('g-ende').hidden = $('golf').hidden = true; $('leiste').hidden = true; menueAuf(false);
+  $('e-titel').textContent = E.allein ? (E.voll ? 'Geschafft!' : 'Am Ziel!') : gleich ? 'Gleichstand!' : `${s.name} gewinnt!`;
+  const schnitt = s.zuPar / Math.max(1, s.n), sterne = schnitt <= 0 ? 3 : schnitt <= 1.5 ? 2 : 1; $('e-sterne').hidden = !E.allein || !E.voll; $('e-sterne').setAttribute('aria-label', `${sterne} von 3 Sternen`); [...$('e-sterne').children].forEach((x, i) => x.classList.toggle('an', i < sterne));
+  $('e-text').textContent = E.allein ? `${WELTEN[W.name]}: ${s.summe} Schläge, ${s.zuPar === 0 ? 'genau Par' : s.zuPar < 0 ? `${-s.zuPar} unter Par` : `${s.zuPar} über Par`}.` + (E.rekord ? ' Neuer Rekord!' : E.voll ? ` Deine beste Runde: ${E.best}.` : ` ${s.n} von ${W.bahnen.length} Bahnen gespielt.`) : `${WELTEN[W.name]}, ${s.n} von ${W.bahnen.length} Bahnen gespielt.`;
+  T.textContent = ''; const reihe = (kopf, werte, summe, klasse) => { const r = document.createElement('tr'); if (klasse) r.className = klasse; const k = zelle('th', kopf); k.scope = 'row'; r.append(k, ...werte, zelle('td', summe, 'summe')); T.append(r); return r; };
+  { const r = document.createElement('tr'); r.append(zelle('th', 'Bahn'), ...W.bahnen.map((b, i) => zelle('th', i + 1)), zelle('th', 'Gesamt')); T.append(r); } reihe('Par', E.par.map(p => zelle('td', p)), E.par.reduce((a, b) => a + b, 0), 'par');
+  for (const l of L) { const r = reihe(l.name, l.werte.map((w, i) => zelle('td', w || '–', !w ? '' : w < E.par[i] ? 'gut' : w > E.par[i] ? 'ueber' : '')), l.summe, 'wer'); if (l.farbe) r.style.setProperty('--f', l.farbe); } if (E.allein) reihe('Zu Par', s.werte.map((w, i) => zelle('td', w ? zuPar(w - E.par[i]) : '')), zuPar(s.zuPar), 'par');
+  const namen = Object.keys(WELTEN).filter(n => n !== 'alpen'), naechste = namen[(namen.indexOf(W.name) + 1) % namen.length]; $('e-weiter').textContent = `Weiter: ${WELTEN[naechste]}`; $('e-weiter').onclick = async () => { const alle = runde?.leute, knopf = [...$('ergebnis').querySelectorAll('button')]; knopf.forEach(b => { b.disabled = true; }); $('e-weiter').textContent = `${WELTEN[naechste]} lädt …`; await new Promise(f => setTimeout(f, 30)); try { START = naechste; malWelt(); await holen(naechste); if (alle) runde = { leute: alle.map(q => ({ ...q, summe: 0, werte: {} })), dran: 0, bahnen: 0 }; tafelZu(); golfStart(W.bahnen[0]); } catch (e) { console.error(e); $('e-weiter').textContent = 'Noch einmal versuchen'; } knopf.forEach(b => { b.disabled = false; }); };
+  const offen = G.offen(); $('e-offen').hidden = !offen; $('e-offen').onclick = () => { tafelZu(); golfStart(offen); };
+  $('konfetti').textContent = ''; if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 26; i++) { const k = document.createElement('i'); k.style.cssText = `left:${(i * 37 + 5) % 100}%;background:${['#e0a324', '#c23b2a', '#f7ebcb', '#4a9b52', '#3b78d0'][i % 5]};animation-delay:${-(i * 0.73 % 5)}s;animation-duration:${4 + i * 7 % 5 * 0.5}s`; $('konfetti').append(k); }
+  $('ergebnis').hidden = false; audio?.sieg?.(); $('e-weiter').focus({ preventScroll: true });
+}
+function tafelZu() { feier = 0; $('ergebnis').hidden = true; $('konfetti').textContent = ''; $('leiste').hidden = false; snap = true; canvas.focus(); }
+$('e-nochmal').onclick = () => { G.neueTour(W); tafelZu(); golfStart(W.bahnen[0]); };
+$('e-menue').onclick = () => { tafelZu(); golfEnde(); G.neueTour(null); mode = 'titel'; $('leiste').hidden = true; $('b-sprung').hidden = true; START = W.name; malWelt(); for (const k of KNOEPFE) $(k).disabled = false; $('b-los').textContent = 'Golf spielen'; $('start').hidden = false; filmAb(START); };
 // ---- Gegeneinander: jeder hat seinen Ball, die der anderen liegen sichtbar auf der Bahn ----
 G.sprung = () => { snap = true; }; G.wechsel = r => { const s = r.leute[r.dran]; fig.zieh(s); r.leute.forEach((x, i) => { const f = andere[i] ||= figur(RAD, x); f.zieh(x); f.g.visible = i !== r.dran && !!x.p && !x.fertig; if (x.p) f.g.position.copy(x.p); scene.add(f.g); }); for (let i = r.leute.length; i < andere.length; i++) andere[i].g.visible = false; };
 const FARBE = ['#d8402d', '#3b78d0', '#e0a324', '#4a9b52']; let leute = [], jetztDran = 0, runde = null, danach = null;
@@ -138,7 +159,7 @@ $('w-zu').onclick = () => { $('wahl').hidden = true; }; $('w-los').onclick = () 
 $('b-ball').onclick = $('b-ball2').onclick = () => wahlAuf(false, () => { if (mode === 'spiel') canvas.focus(); }); $('b-gegen').onclick = () => wahlAuf(true, () => { runde = { leute: leute.map(s => ({ ...s, summe: 0 })), dran: 0, bahnen: 0 }; los(START, true); });
 function golfStart(b, r = runde) { $('g-weiter').hidden = W.bahnen.length < 2; orteAuf(false); bahnenAuf(false); G.start(W, b, r); scene.add(G.pfeil); pitch = 0.32; dist = Math.max(dist, 4.2); $('b-sprung').hidden = true; canvas.focus(); }
 function golfEnde() { G.ende(); runde = null; G.runde = null; andere.forEach(f => { f.g.visible = false; }); fig.zieh(wahl); $('b-sprung').hidden = !touch; }
-function bahnenAuf(a) { if (a) orteAuf(false); $('bahnen').hidden = !a; $('b-golf').setAttribute('aria-expanded', a); if (!a) return; $('bahnen').textContent = ''; for (const [i, b] of W.bahnen.entries()) { const k = document.createElement('button'), w = G.bestwert(b.id); k.textContent = `${i + 1}. ${b.name}`; const s = document.createElement('small'); s.textContent = `Par ${b.par}, ${b.laenge} m` + (w ? `, Bestwert ${w}` : ''); k.append(s); k.onclick = () => { if (runde) runde.leute.forEach(s => { s.summe = 0; }), runde.bahnen = 0; golfStart(b); }; $('bahnen').append(k); } for (const n in WELTEN) if (n !== W.name) { const k = document.createElement('button'); k.className = 'welt'; k.textContent = `Zur Umgebung ${WELTEN[n]}`; k.onclick = () => waehle(n); $('bahnen').append(k); } }
+function bahnenAuf(a) { if (a) orteAuf(false); $('bahnen').hidden = !a; $('b-golf').setAttribute('aria-expanded', a); if (!a) return; $('bahnen').textContent = ''; for (const [i, b] of W.bahnen.entries()) { const k = document.createElement('button'), w = G.bestwert(b.id); k.textContent = `${i + 1}. ${b.name}`; const s = document.createElement('small'); s.textContent = `Par ${b.par}, ${b.laenge} m` + (w ? `, Bestwert ${w}` : ''); k.append(s); k.onclick = () => golfStart(b); $('bahnen').append(k); } for (const n in WELTEN) if (n !== W.name) { const k = document.createElement('button'); k.className = 'welt'; k.textContent = `Zur Umgebung ${WELTEN[n]}`; k.onclick = () => waehle(n); $('bahnen').append(k); } }
 $('b-golf').onclick = () => bahnenAuf($('bahnen').hidden);
 let ziele = [];
 function orteListe() { ziele = [...Object.values(K.ORTE), ...K.LICHTUNGEN.map((l, i) => ({ name: `Lichtung ${i + 1}: ${l.name}`, x: l.a[0], z: l.a[1], yaw: Math.atan2(l.a[0] - l.b[0], l.a[1] - l.b[1]), r: 12 }))]; $('orte').textContent = '';
@@ -175,7 +196,7 @@ let q = STUFEN[gst][1], laedt = false, bilder = 0;
 async function wechseln(name, sag) {
   if (W?.name === name) return; if (G.an) golfEnde(); const alt = [W, K, scene]; laedt = true;
   try {
-    if (!welten[name]) { const sc = new THREE.Scene(), pause = pauseMit(sag); sc.fog = name === 'alpen' ? new THREE.FogExp2('#fff', 0.0001) : new THREE.Fog('#fff', 40, 900); await pause('Karte lädt …'); const w = await (await KARTEN[name]()).bauen(sc, mobile, renderer, pause), kach = name === 'alpen' || /[?&]kacheln=0/.test(location.search) ? null : await kacheln(sc, () => pause('Gleich geht es los …')); welten[name] = { kach, ...w, zeiten: w.zeiten && mitFarben(w.zeiten), scene: sc, name }; }
+    if (!welten[name]) { const sc = new THREE.Scene(), pause = pauseMit(sag); sc.fog = name === 'alpen' ? new THREE.FogExp2('#fff', 0.0001) : new THREE.Fog('#fff', 40, 900); await pause('Karte lädt …'); const w = await (await KARTEN[name]()).bauen(sc, mobile, renderer, pause), kach = name === 'alpen' || /[?&]kacheln=0/.test(location.search) ? null : await kacheln(sc, () => pause('Gleich geht es los …'), mobile); welten[name] = { kach, ...w, zeiten: w.zeiten && mitFarben(w.zeiten), scene: sc, name }; }
     W = welten[name]; K = W.K; scene = W.scene; W.aktiv(); scene.add(sun, sun.target, hemi, schatten, ballMesh); camera.near = K.SICHT > 1 ? 0.16 : 0.08; camera.far = K.SICHT > 1 ? 30000 : 1600; camera.updateProjectionMatrix(); W.setGrass(q); licht(1); orteListe(); $('b-zeit').hidden = !!W.immer; $('b-golf').hidden = !W.bahnen; bahnenAuf(false); if (mode === 'spiel') renderer.compile(scene, camera); W.kach?.vorbereiten(renderer, camera).catch(e => console.error(e));
   } catch (e) { [W, K, scene] = alt; W?.aktiv(); laedt = false; throw e; }
   laedt = false;
@@ -189,7 +210,7 @@ async function wechseln(name, sag) {
   // Gemessen wird der mittlere Takt ueber 80 Bilder. Zu langsam: eine Stufe schlichter. Bringt das nichts (Stromsparmodus zeigt nur 30 Bilder), geht es zurueck und bleibt so
   const stelle = s => { gst = s; ratio = Math.min(devicePixelRatio, STUFEN[s][0]); q = STUFEN[s][1]; W.setGrass(q); size(); ruhe = 1; };
   function messen() { const m = [...takte].sort((a, b) => a - b)[takte.length >> 1]; takte.length = 0; $('takt').textContent = `${Math.round(1 / m)} Bilder je Sekunde, Grafikstufe ${STUFEN.length - gst} von ${STUFEN.length}`; if (ruhe-- > 0 || halt) return;
-    if (m <= 0.0195) { if (vor) try { localStorage.setItem('mittelalterwelt-stufe', gst); } catch { /* dann ohne Merken */ } vor = null; return; }
+    if (m <= 0.0195) { if (vor) try { localStorage.setItem('mittelalterwelt-stufe2', gst); } catch { /* dann ohne Merken */ } vor = null; return; }
     // Der Bildschirm zeigt nur ganze Takte, deshalb darf eine Stufe auch einmal scheinbar nichts bringen
     vor ||= { m, s: gst, umsonst: -1 }; if (m > vor.m * 0.93) vor.umsonst++; else { vor.umsonst = 0; vor.m = m; }
     if (vor.umsonst >= 3 || gst === STUFEN.length - 1) { halt = true; if (vor.umsonst >= 2 && Math.abs(m - 1 / 30) < 0.0015) stelle(vor.s); return; } stelle(gst + 1); }
@@ -200,12 +221,12 @@ async function wechseln(name, sag) {
     if (mode === 'spiel') { acc += dt; while (acc >= STEP) { step(STEP); acc -= STEP; } ballMesh.position.copy(ball.p); fig.kugel.quaternion.copy(spin); if (G.laden) { const k = G.kraft, z = k * k * 0.012, sy = ziel ?? yaw; q1.setFromAxisAngle(e1.set(Math.cos(sy), 0, -Math.sin(sy)), dt * (2 + k * 26)); spin.premultiply(q1).normalize(); ballMesh.position.x += Math.sin(sy) * k * 0.04 + (Math.random() - 0.5) * z; ballMesh.position.z += Math.cos(sy) * k * 0.04 + (Math.random() - 0.5) * z; } fig.bild(dt, ball.v, yaw); kontakt(); spur.wet = ball.wet;
       if (++n % 30 === 0 && !G.an) for (const o of ziele) if (!o.r && Math.hypot(ball.p.x - o.x, ball.p.z - o.z) < 7 && (!o.y || Math.abs(ball.p.y - o.y) < 9) && letzter !== o.name) { letzter = o.name; zeige(o.name); break; } }
     kamera(dt, t); licht(Math.min(1, dt * 1.6));
-    const f = mode === 'spiel' ? ball.p : blick; U.uBall.value.copy(ball.p); U.uCenter.value.set(f.x - Math.sin(yaw) * 5, f.z - Math.cos(yaw) * 5); const weit = K.SICHT > 1 && mode !== 'spiel';
-    const R = mode === 'spiel' ? clamp(22 + dist * 2.2, 22, 55) : weit ? 190 : 75, sc = sun.shadow.camera; if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = weit ? 900 : 260; sc.updateProjectionMatrix(); }
+    const f = mode === 'spiel' && !feier ? ball.p : blick; U.uBall.value.copy(ball.p); U.uCenter.value.set(f.x - Math.sin(yaw) * 5, f.z - Math.cos(yaw) * 5); const weit = K.SICHT > 1 && mode !== 'spiel';
+    const R = mode === 'spiel' ? (feier ? 45 : clamp(22 + dist * 2.2, 22, 55)) : weit ? 190 : 75, sc = sun.shadow.camera; if (sc.right !== R) { sc.left = sc.bottom = -R; sc.right = sc.top = R; sc.near = 1; sc.far = weit ? 900 : 260; sc.updateProjectionMatrix(); }
     const g = R * 2 / sun.shadow.mapSize.x * 8; sun.target.position.set(Math.round(f.x / g) * g, Math.round(f.y / g) * g, Math.round(f.z / g) * g); sun.position.copy(sun.target.position).addScaledVector(jetzt.dir, weit ? 420 : 120);
-    W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b); W.kach?.bild(camera.position, mode === 'spiel' ? ball.p : null, q);
+    W.sky.dome.position.copy(camera.position); W.live(dt, t, f, camera.position, jetzt.dir, jetzt.night); W.bild(f, t, dt, camera.position, q, G.an && G.b); W.kach?.bild(camera.position, mode === 'spiel' && !feier ? ball.p : null, q);
     { const alle = mobile || gst > 2 ? 3 : 1; renderer.shadowMap.autoUpdate = alle === 1; if (alle > 1 && bilder++ % alle === 0) renderer.shadowMap.needsUpdate = true; } // die Welt steht fast still, der Ball hat unten seinen eigenen weichen Schatten
-    audio?.update(); renderer.render(scene, camera);
+    audio?.update(); renderer.render(scene, camera); W.kach?.schattenAus();
     if (raw < 0.25 && mode === 'spiel') takte.push(raw); if (takte.length >= 80) messen();
   }
   requestAnimationFrame(loop); new Promise(r => { film.addEventListener('playing', r, { once: true }); setTimeout(r, film.hidden ? 0 : 2500); }).then(() => vorladen(400)); while (!W) await new Promise(r => setTimeout(r, 200));

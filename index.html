@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mittelalterwelt</title>
-<meta name="claude:search" content="Mittelalterliches Minigolf in 3D im Zeichentrickstil: Man spielt einen Golfball auf 66 Bahnen in elf Umgebungen: Wald, Eisberg, Höhle, Pirateninsel, Wolkenreich, Spukmoor, Vulkan, Wüste, Unterwasserwelt, Hochland und Turnierplatz (Action-Golf), mit Windmühle, Pendeln, Stampfern, Kanonen, Katapult und Abkürzungen. Bälle mit Hüten, Mustern und Farben, Gegeneinander an einem Gerät. Medieval mini golf, 3D golf ball game.">
+<meta name="claude:search" content="Mittelalterliches Minigolf in 3D im Zeichentrickstil: Man spielt einen Golfball auf 66 Bahnen in elf Umgebungen: Wald, Eisberg, Höhle, Pirateninsel, Wolkenreich, Spukmoor, Vulkan, Wüste, Unterwasserwelt, Hochland und Turnierplatz (Action-Golf), mit Windmühle, Pendeln, Stampfern, Kanonen, Katapult und Abkürzungen. Bälle mit Hüten, Mustern und Farben, Gegeneinander an einem Gerät, Ergebnistafel am Ende jeder Welt. Medieval mini golf, 3D golf ball game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="src/stil.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
@@ -35,6 +35,13 @@
 <section id="g-ende" role="dialog" aria-labelledby="g-titel" hidden>
   <h2 id="g-titel"></h2><p id="g-text"></p><ol id="g-rang"></ol>
   <button id="g-weiter">Nächste Bahn</button><button id="g-nochmal">Nochmal</button><button id="g-frei">Frei rollen</button>
+</section>
+<section id="ergebnis" role="dialog" aria-labelledby="e-titel" hidden>
+  <div id="konfetti" aria-hidden="true"></div>
+  <div id="e-tafel"><h2 id="e-titel"></h2>
+  <p id="e-sterne" role="img"><i></i><i></i><i></i></p><p id="e-text"></p>
+  <div id="e-rolle"><table id="e-tabelle"></table></div>
+  <button id="e-weiter"></button><button id="e-offen">Offene Bahn spielen</button><button id="e-nochmal">Nochmal spielen</button><button id="e-menue">Zum Startmenü</button></div>
 </section>
 <section id="wahl" role="dialog" aria-labelledby="w-titel" hidden>
   <h2 id="w-titel">Dein Ball</h2>

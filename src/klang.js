@@ -56,6 +56,8 @@ export function effekte(A, ziel) {
     trommel() { spiel(trommel, 0.55); },
     loch() { const t = A.currentTime; [[0, 0.5], [0.11, 0.34], [0.19, 0.22], [0.245, 0.13], [0.28, 0.07]].forEach(([d, v], i) => spiel(becher, v, 1 + (i % 2) * 0.09, t + d)); saiten.forEach((b, i) => spiel(b, 0.2, 1, t + 0.55 + i * 0.11).playbackRate.value = 1); },
     splash() { spiel(platsch, 0.6); },
+    // kleine Fanfare auf der Laute fuer die Ergebnistafel
+    sieg() { const t = A.currentTime + 0.1; [[0, 0], [1, 0.16], [2, 0.32], [3, 0.48], [2, 0.72], [3, 0.88], [0, 0.9], [1, 0.92]].forEach(([i, d]) => { spiel(saiten[i], 0.26, 1, t + d).playbackRate.value = 1; }); },
   };
 }
 // Ein ganzer Durchgang als fertige Aufnahme. So entstehen die Dateien in musik/; im Spiel wird nur gerechnet, wenn eine fehlt
